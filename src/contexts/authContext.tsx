@@ -32,7 +32,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     const fetchUser = async () => {
         try {
             setLoading(true);
-            const res = await axios.get("https://hb-backend-black.vercel.app/api/auth/me");
+            const res = await axios.get("https://tahatradersbackend.vercel.app/api/auth/me");
             setUser(res.data);
             setUserId(res.data._id);
 
@@ -48,7 +48,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     const login = async (email: string, password: string) => {
         try {
             setLoading(true);
-            const res = await axios.post("https://hb-backend-black.vercel.app/api/auth/login", { email, password });
+            const res = await axios.post("https://tahatradersbackend.vercel.app/api/auth/login", { email, password });
 
             localStorage.setItem("token", res.data.token);
             localStorage.setItem("userId", res.data.user._id);   // 👈 VERY IMPORTANT

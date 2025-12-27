@@ -21,7 +21,7 @@ const StoreInfo = () => {
     useEffect(() => {
         const fetchStoreInfo = async () => {
             try {
-                const res = await axios.get('https://hb-backend-black.vercel.app/api/store', {
+                const res = await axios.get('https://tahatradersbackend.vercel.app/api/store', {
                     headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
                 });
                 setStoreName(res.data.name || '');
@@ -62,7 +62,7 @@ const StoreInfo = () => {
 
         setLoading(true);
         try {
-            const res = await axios.put('https://hb-backend-black.vercel.app/api/store', formData, {
+            const res = await axios.put('https://tahatradersbackend.vercel.app/api/store', formData, {
                 headers: {
                     'Content-Type': 'multipart/form-data',
                     Authorization: `Bearer ${localStorage.getItem('token')}`
@@ -78,7 +78,7 @@ const StoreInfo = () => {
         } catch (err: any) {
             if (err.response?.status === 404) {
                 try {
-                    const resCreate = await axios.post('https://hb-backend-black.vercel.app/api/store', formData, {
+                    const resCreate = await axios.post('https://tahatradersbackend.vercel.app/api/store', formData, {
                         headers: {
                             'Content-Type': 'multipart/form-data',
                             Authorization: `Bearer ${localStorage.getItem('token')}`

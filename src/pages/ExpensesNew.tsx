@@ -1,78 +1,98 @@
+// ExpensesNew.tsx
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 
-const ExpensesNew = () => {
-  const navigate = useNavigate();
+interface ExpensesNewProps {
+  onSuccess: () => void;
+  onClose: () => void;
+}
+
+const ExpensesNew: React.FC<ExpensesNewProps> = ({ onSuccess, onClose }) => {
   const [form, setForm] = useState({
     title: '',
-    category: 'Guests',
+    category: '', // ✅ manual category
     amount: '',
     note: '',
   });
 
   const submit = async () => {
-    if (!form.title || !form.amount) {
-      toast.error('Title & amount required');
+    if (!form.title || !form.amount || !form.category) {
+      toast.error('Title, category & amount required');
       return;
     }
 
     try {
       const token = localStorage.getItem('token');
+
       await axios.post(
-        'http://localhost:5000/api/expenses',
-        { ...form, amount: Number(form.amount) },
-        { headers: { Authorization: `Bearer ${token}` } }
+        'https://tahatradersbackend.vercel.app/api/expenses',
+        {
+          ...form,
+          amount: Number(form.amount),
+        },
+        {
+          headers: { Authorization: `Bearer ${token}` },
+        }
       );
 
       toast.success('Expense added');
-      navigate('/expenses');
+      onSuccess(); // refresh list
+      onClose();   // close modal
     } catch {
       toast.error('Failed to add expense');
     }
   };
 
   return (
-    <div className="min-h-screen p-6 flex justify-center items-start">
-      <Card className="w-full max-w-md">
-        <CardHeader>
-          <CardTitle>Add Expense</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <input
-            placeholder="Expense title"
-            className="w-full border p-2 rounded"
-            onChange={e => setForm({ ...form, title: e.target.value })}
-          />
-          <select
-            className="w-full border p-2 rounded"
-            onChange={e => setForm({ ...form, category: e.target.value })}
-          >
-            <option>Guests</option>
-            <option>Office</option>
-            <option>Food</option>
-            <option>Misc</option>
-          </select>
-          <input
-            type="number"
-            placeholder="Amount"
-            className="w-full border p-2 rounded"
-            onChange={e => setForm({ ...form, amount: e.target.value })}
-          />
-          <textarea
-            placeholder="Note (optional)"
-            className="w-full border p-2 rounded"
-            onChange={e => setForm({ ...form, note: e.target.value })}
-          />
+    <Card className="w-full max-w-md">
+      <CardHeader>
+        <CardTitle>Add Expense</CardTitle>
+      </CardHeader>
+
+      <CardContent className="space-y-4">
+        <input
+          placeholder="Expense title"
+          className="w-full border p-2 rounded"
+          value={form.title}
+          onChange={e => setForm({ ...form, title: e.target.value })}
+        />
+
+        {/* ✅ Manual Category */}
+        <input
+          placeholder="Category (e.g. Rent, Fuel, Repair)"
+          className="w-full border p-2 rounded"
+          value={form.category}
+          onChange={e => setForm({ ...form, category: e.target.value })}
+        />
+
+        <input
+          type="number"
+          placeholder="Amount"
+          className="w-full border p-2 rounded"
+          value={form.amount}
+          onChange={e => setForm({ ...form, amount: e.target.value })}
+        />
+
+        <textarea
+          placeholder="Note (optional)"
+          className="w-full border p-2 rounded"
+          value={form.note}
+          onChange={e => setForm({ ...form, note: e.target.value })}
+        />
+
+        <div className="flex gap-2">
           <Button className="w-full" onClick={submit}>
             Save Expense
           </Button>
-        </CardContent>
-      </Card>
-    </div>
+          <Button variant="outline" className="w-full" onClick={onClose}>
+            Cancel
+          </Button>
+        </div>
+      </CardContent>
+    </Card>
   );
 };
 

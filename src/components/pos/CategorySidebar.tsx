@@ -50,7 +50,7 @@ const selectedCategory = (() => {
   useEffect(() => {
     const fetchStoreInfo = async () => {
       try {
-        const res = await axios.get('https://hb-backend-black.vercel.app/api/store', {
+        const res = await axios.get('https://tahatradersbackend.vercel.app/api/store', {
           headers: { Authorization: `Bearer ${localStorage.getItem('token')}` },
         });
         if (res.data) {

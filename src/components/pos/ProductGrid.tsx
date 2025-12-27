@@ -88,23 +88,25 @@ export function ProductGrid({
               <div className="relative w-52">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
                 <input
-                  className="pl-10 w-full border rounded-tl-md rounded-bl-md bg-secondary px-2 py-1"
-                  placeholder="Search customers..."
-                  value={customerSearch}
-                  onFocus={() => {
-                    if (!selectedCustomerId) {
-                      setShowCustomerDropdown(true);
-                    }
-                  }}
-                  onChange={(e) => {
-                    setCustomerSearch(e.target.value);
-                    setSelectedCustomerId("");        // ⬅️ reset selection when typing again
-                    setShowCustomerDropdown(true);
-                  }}
-                  onBlur={() => {
-                    setTimeout(() => setShowCustomerDropdown(false), 150);
-                  }}
-                />
+  className="pl-10 w-full border rounded-tl-md rounded-bl-md bg-secondary px-2 py-1"
+  placeholder="Search customers..."
+  value={customerSearch}
+  onFocus={() => {
+    setShowCustomerDropdown(true);
+  }}
+  onChange={(e) => {
+    setCustomerSearch(e.target.value);
+    // Only reset selection if the typed value does not match Walk In
+    const walkInCustomer = customers.find(c => c.name.toLowerCase() === 'walk in');
+    if (!walkInCustomer || e.target.value.toLowerCase() !== `${walkInCustomer.name} (${walkInCustomer.phone})`.toLowerCase()) {
+      setSelectedCustomerId("");
+    }
+    setShowCustomerDropdown(true);
+  }}
+  onBlur={() => {
+    setTimeout(() => setShowCustomerDropdown(false), 150);
+  }}
+/>
 
                 {showCustomerDropdown &&
                   customerSearch.trim().length > 0 &&

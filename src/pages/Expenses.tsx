@@ -16,6 +16,8 @@ import {
 
 import {
     ArrowLeft,
+    Download,
+    FileText,
     Plus,
     Wallet as WalletIcon,
 } from 'lucide-react';
@@ -33,6 +35,14 @@ import {
     YAxis,
 } from 'recharts';
 
+import {
+    Dialog,
+    DialogContent,
+    DialogHeader,
+    DialogTitle,
+} from '@/components/ui/dialog';
+import ExpensesNew from './ExpensesNew';
+
 /* -------------------- Types -------------------- */
 type Expense = {
     _id: string;
@@ -49,6 +59,13 @@ const Expenses = () => {
     const [expenses, setExpenses] = useState<Expense[]>([]);
     const [filter, setFilter] = useState<FilterType>('day');
     const [loading, setLoading] = useState(true);
+    const [openAdd, setOpenAdd] = useState(false);
+    const [customRange, setCustomRange] = useState<{ from: Date | null; to: Date | null }>({
+        from: null,
+        to: null,
+    });
+
+
 
     /* -------------------- Fetch Expenses -------------------- */
     useEffect(() => {
@@ -56,7 +73,7 @@ const Expenses = () => {
             try {
                 const token = localStorage.getItem('token');
                 const res = await axios.get(
-                    `http://localhost:5000/api/expenses`,
+                    `https://tahatradersbackend.vercel.app/api/expenses`,
                     { headers: { Authorization: `Bearer ${token}` } }
                 );
                 const list = Array.isArray(res.data)
@@ -85,27 +102,28 @@ const Expenses = () => {
         return expenses.filter(e => {
             const d = new Date(e.createdAt);
 
-            if (filter === 'day') {
-                return d.toDateString() === now.toDateString();
+            // If custom range is set
+            if (customRange.from && customRange.to) {
+                const start = new Date(customRange.from);
+                start.setHours(0, 0, 0, 0);
+                const end = new Date(customRange.to);
+                end.setHours(23, 59, 59, 999);
+                return d >= start && d <= end;
             }
 
+            // Default day/week/month filtering
+            if (filter === 'day') return d.toDateString() === now.toDateString();
             if (filter === 'week') {
                 const start = new Date(now);
                 start.setDate(now.getDate() - now.getDay());
                 start.setHours(0, 0, 0, 0);
                 return d >= start;
             }
-
-            if (filter === 'month') {
-                return (
-                    d.getMonth() === now.getMonth() &&
-                    d.getFullYear() === now.getFullYear()
-                );
-            }
+            if (filter === 'month') return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
 
             return true;
         });
-    }, [expenses, filter]);
+    }, [expenses, filter, customRange]);
 
     /* -------------------- KPIs -------------------- */
     const totalExpense = useMemo(
@@ -165,14 +183,124 @@ const Expenses = () => {
         });
     }, [expenses]);
 
+    const exportExpensesCSV = () => {
+        if (!filteredExpenses.length) {
+            toast.error('No expenses to export');
+            return;
+        }
+
+        const headers = ['Date', 'Title', 'Category', 'Amount'];
+
+        const rows = filteredExpenses.map(e => [
+            new Date(e.createdAt).toLocaleDateString(),
+            e.title,
+            e.category,
+            e.amount.toString(),
+        ]);
+
+        const csv = [headers, ...rows]
+            .map(row => row.join(','))
+            .join('\n');
+
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `expenses-${filter}-${new Date().toISOString().split('T')[0]}.csv`;
+        link.click();
+
+        URL.revokeObjectURL(url);
+        toast.success('Expenses CSV exported');
+    };
+
+    const exportExpensesPDF = () => {
+        if (!filteredExpenses.length) {
+            toast.error('No expenses to export');
+            return;
+        }
+
+        const win = window.open('', '_blank');
+        if (!win) {
+            toast.error('Allow popups to export PDF');
+            return;
+        }
+
+        const html = `
+  <html>
+    <head>
+      <title>Expense Report</title>
+      <style>
+        body { font-family: Arial; padding: 20px; }
+        h1 { margin-bottom: 16px; }
+        .kpis { display: grid; grid-template-columns: repeat(3,1fr); gap: 16px; margin-bottom: 24px; }
+        .box { background:#f5f5f5; padding:16px; border-radius:8px; }
+        table { width:100%; border-collapse: collapse; }
+        th, td { border:1px solid #ddd; padding:8px; }
+        th { background:#f0f0f0; }
+      </style>
+    </head>
+    <body>
+      <h1>Expense Report (${filter})</h1>
+
+      <div class="kpis">
+        <div class="box">
+          <div>Total Expenses</div>
+          <strong>Rs ${totalExpense.toFixed(0)}</strong>
+        </div>
+        <div class="box">
+          <div>Transactions</div>
+          <strong>${filteredExpenses.length}</strong>
+        </div>
+        <div class="box">
+          <div>Average Expense</div>
+          <strong>Rs ${avgExpense.toFixed(0)}</strong>
+        </div>
+      </div>
+
+      <table>
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th>Title</th>
+            <th>Category</th>
+            <th>Amount</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${filteredExpenses.map(e => `
+            <tr>
+              <td>${new Date(e.createdAt).toLocaleDateString()}</td>
+              <td>${e.title}</td>
+              <td>${e.category}</td>
+              <td>Rs ${e.amount}</td>
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>
+    </body>
+  </html>
+  `;
+
+        win.document.write(html);
+        win.document.close();
+        win.onload = () => win.print();
+
+        toast.success('Expense PDF ready');
+    };
+
+
+
 
     /* -------------------- Render -------------------- */
     return (
         <div className="min-h-screen bg-background p-6">
-            <div className="mx-auto max-w-6xl space-y-6">
+            <div className="mx-auto max-w-7xl space-y-6">
 
                 {/* Header */}
                 <div className="flex items-center justify-between">
+
+
                     <div className="flex items-center gap-3">
                         <Link to="/admin">
                             <Button variant="outline" size="icon">
@@ -184,27 +312,75 @@ const Expenses = () => {
                         </h1>
                     </div>
 
-                    <Link to="/expenses/new">
-                        <Button>
+                    <div className="flex gap-2">
+                        <Button variant="outline" onClick={exportExpensesCSV}>
+                            <Download className="h-4 w-4 mr-2" />
+                            CSV
+                        </Button>
+
+                        <Button variant="outline" onClick={exportExpensesPDF}>
+                            <FileText className="h-4 w-4 mr-2" />
+                            PDF
+                        </Button>
+
+                        <Button onClick={() => setOpenAdd(true)}>
                             <Plus className="mr-2 h-4 w-4" />
                             Add Expense
                         </Button>
-                    </Link>
+                    </div>
+
+
                 </div>
 
+                <h2 className="text-lg font-semibold text-muted-foreground">Overview</h2>
                 {/* Filters */}
-                <div className="flex gap-2">
-                    {(['day', 'week', 'month'] as FilterType[]).map(f => (
+                <div className="flex justify-between items-center gap-2">
+                    {/* Left: Day/Week/Month Buttons */}
+                    <div className="flex gap-2">
+                        {(['day', 'week', 'month'] as FilterType[]).map(f => (
+                            <Button
+                                key={f}
+                                variant={filter === f ? 'default' : 'outline'}
+                                onClick={() => setFilter(f)}
+                                className="capitalize"
+                            >
+                                {f}
+                            </Button>
+                        ))}
+                    </div>
+
+                    {/* Right: Custom Date Range */}
+                    <div className="flex gap-2 items-center bg-gray-100 p-2 rounded-lg shadow-sm">
+                        <input
+                            type="date"
+                            value={customRange.from ? customRange.from.toISOString().slice(0, 10) : ''}
+                            onChange={(e) =>
+                                setCustomRange({ ...customRange, from: e.target.value ? new Date(e.target.value) : null })
+                            }
+                            className="border rounded px-3 py-1"
+                        />
+                        <span className="font-semibold">to</span>
+                        <input
+                            type="date"
+                            value={customRange.to ? customRange.to.toISOString().slice(0, 10) : ''}
+                            onChange={(e) =>
+                                setCustomRange({ ...customRange, to: e.target.value ? new Date(e.target.value) : null })
+                            }
+                            className="border rounded px-3 py-1"
+                        />
                         <Button
-                            key={f}
-                            variant={filter === f ? 'default' : 'outline'}
-                            onClick={() => setFilter(f)}
-                            className="capitalize"
+                            onClick={() => {
+                                setCustomRange({ from: null, to: null });
+                                setFilter('day'); // reset filter
+                                toast.success('Custom range cleared');
+                            }}
+                            className="px-4 py-1 bg-primary"
                         >
-                            {f}
+                            Reset
                         </Button>
-                    ))}
+                    </div>
                 </div>
+
 
                 {/* KPIs */}
                 <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
@@ -329,7 +505,44 @@ const Expenses = () => {
                     </CardContent>
                 </Card>
             </div>
+            {/* Add Expense Modal */}
+            <Dialog open={openAdd} onOpenChange={setOpenAdd}>
+                <DialogContent className="sm:max-w-md">
+                    <DialogHeader>
+                        <DialogTitle>Add Expense</DialogTitle>
+                    </DialogHeader>
+
+                    <ExpensesNew
+                        onClose={() => setOpenAdd(false)}
+                        onSuccess={async () => {
+                            setOpenAdd(false);
+                            setLoading(true);
+
+                            try {
+                                const token = localStorage.getItem('token');
+                                const res = await axios.get(
+                                    'https://tahatradersbackend.vercel.app/api/expenses',
+                                    { headers: { Authorization: `Bearer ${token}` } }
+                                );
+
+                                const list = Array.isArray(res.data)
+                                    ? res.data
+                                    : res.data.expenses ?? res.data.data ?? [];
+
+                                setExpenses(list);
+                                toast.success('Expenses refreshed');
+                            } catch {
+                                toast.error('Failed to refresh expenses');
+                            } finally {
+                                setLoading(false);
+                            }
+                        }}
+                    />
+                </DialogContent>
+            </Dialog>
+
         </div>
+
     );
 };
 

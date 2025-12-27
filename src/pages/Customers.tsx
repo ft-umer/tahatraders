@@ -46,7 +46,7 @@ const Customers = ({ onCustomerAdded, onCustomerUpdated, onCustomerDeleted, open
     const fetchCustomers = async () => {
         try {
             const token = localStorage.getItem('token');
-            const res = await axios.get('https://hb-backend-black.vercel.app/api/customers', {
+            const res = await axios.get('https://tahatradersbackend.vercel.app/api/customers', {
                 headers: { Authorization: `Bearer ${token}` },
             });
             setCustomers(res.data);
@@ -77,7 +77,7 @@ const Customers = ({ onCustomerAdded, onCustomerUpdated, onCustomerDeleted, open
             let res;
             if (editingCustomerId) {
                 res = await axios.put(
-                    `https://hb-backend-black.vercel.app/api/customers/${editingCustomerId}`,
+                    `https://tahatradersbackend.vercel.app/api/customers/${editingCustomerId}`,
                     { name, phone, address },
                     { headers: { Authorization: `Bearer ${token}` } }
                 );
@@ -85,7 +85,7 @@ const Customers = ({ onCustomerAdded, onCustomerUpdated, onCustomerDeleted, open
                 setEditingCustomerId(null);
             } else {
                 res = await axios.post(
-                    'https://hb-backend-black.vercel.app/api/customers',
+                    'https://tahatradersbackend.vercel.app/api/customers',
                     { name, phone, address },
                     { headers: { Authorization: `Bearer ${token}` } }
                 );
@@ -121,7 +121,7 @@ const Customers = ({ onCustomerAdded, onCustomerUpdated, onCustomerDeleted, open
         let res;
         try {
             const token = localStorage.getItem('token');
-            res = await axios.delete(`https://hb-backend-black.vercel.app/api/customers/${customerId}`, {
+            res = await axios.delete(`https://tahatradersbackend.vercel.app/api/customers/${customerId}`, {
                 headers: { Authorization: `Bearer ${token}` },
             });
             setCustomers(prev => prev.filter(c => c._id !== customerId));

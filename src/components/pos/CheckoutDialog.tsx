@@ -69,7 +69,7 @@ export function CheckoutDialog({
   useEffect(() => {
     const fetchStoreInfo = async () => {
       try {
-        const res = await axios.get('https://hb-backend-black.vercel.app/api/store', {
+        const res = await axios.get('https://tahatradersbackend.vercel.app/api/store', {
           headers: { Authorization: `Bearer ${localStorage.getItem('token')}` },
         });
         if (res.data) {
@@ -226,7 +226,7 @@ export function CheckoutDialog({
   const sendLedgerWhatsapp = useCallback(async (transactionId: string) => {
     try {
       const token = localStorage.getItem('token');
-      const res = await axios.post('https://hb-backend-black.vercel.app/api/ledger/send', { orderId: transactionId }, {
+      const res = await axios.post('https://tahatradersbackend.vercel.app/api/ledger/send', { orderId: transactionId }, {
         headers: { Authorization: `Bearer ${token}` }
       });
       const url = res.data.url;

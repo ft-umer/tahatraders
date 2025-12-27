@@ -75,6 +75,7 @@ const Admin = ({ defaultTab }: { defaultTab?: 'orders' | 'customers' | 'products
     category: "",
     price: "",
     stock: "",
+    costPrice: "",
     image: "",
     sku: ""
   });
@@ -86,7 +87,7 @@ const Admin = ({ defaultTab }: { defaultTab?: 'orders' | 'customers' | 'products
 
   const fetchProducts = async () => {
     try {
-      const res = await axios.get('https://hb-backend-black.vercel.app/api/products', {
+      const res = await axios.get('https://tahatradersbackend.vercel.app/api/products', {
         headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
       });
       setProducts(res.data);
@@ -99,7 +100,7 @@ const Admin = ({ defaultTab }: { defaultTab?: 'orders' | 'customers' | 'products
 
   const fetchTransactions = async () => {
     try {
-      const res = await axios.get('https://hb-backend-black.vercel.app/api/transactions', {
+      const res = await axios.get('https://tahatradersbackend.vercel.app/api/transactions', {
         headers: { Authorization: `Bearer ${localStorage.getItem("token")}` }
       });
 
@@ -126,23 +127,23 @@ const Admin = ({ defaultTab }: { defaultTab?: 'orders' | 'customers' | 'products
     fetchTransactions(); // <-- fetch transactions on mount
   }, []);
 
-const handleDeleteTransaction = async (id: string) => {
-  if (!window.confirm("Are you sure you want to delete this transaction?")) return;
+  const handleDeleteTransaction = async (id: string) => {
+    if (!window.confirm("Are you sure you want to delete this transaction?")) return;
 
-  try {
-    const token = localStorage.getItem("token");
-    await axios.delete(`http://localhost:5000/api/transactions/${id}`, {
-      headers: { Authorization: `Bearer ${token}` },
-    });
+    try {
+      const token = localStorage.getItem("token");
+      await axios.delete(`https://tahatradersbackend.vercel.app/api/transactions/${id}`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
 
-    // Remove from local state
-    setTransactions(prev => prev.filter(t => t._id !== id));
-    toast.success("Transaction deleted successfully");
-  } catch (err) {
-    console.error("Delete Transaction Error:", err);
-    toast.error("Failed to delete transaction");
-  }
-};
+      // Remove from local state
+      setTransactions(prev => prev.filter(t => t._id !== id));
+      toast.success("Transaction deleted successfully");
+    } catch (err) {
+      console.error("Delete Transaction Error:", err);
+      toast.error("Failed to delete transaction");
+    }
+  };
 
 
   const handleAddCredit = async () => {
@@ -160,7 +161,7 @@ const handleDeleteTransaction = async (id: string) => {
       const token = localStorage.getItem("token");
 
       const res = await axios.put(
-        `http://localhost:5000/api/transactions/${selectedTransaction._id}`,
+        `https://tahatradersbackend.vercel.app/api/transactions/${selectedTransaction._id}`,
         { credit: creditAmount },
         { headers: { Authorization: `Bearer ${token}` } }
       );
@@ -227,7 +228,7 @@ const handleDeleteTransaction = async (id: string) => {
       }
 
       const res = await axios.post(
-        "https://hb-backend-black.vercel.app/api/ledger/send",
+        "https://tahatradersbackend.vercel.app/api/ledger/send",
         payload,
         {
           headers: {
@@ -251,7 +252,7 @@ const handleDeleteTransaction = async (id: string) => {
   const previewLedger = async (customer: { name: string; phone: string }) => {
     try {
       const res = await axios.get(
-        `https://hb-backend-black.vercel.app/api/ledger/download/${encodeURIComponent(
+        `https://tahatradersbackend.vercel.app/api/ledger/download/${encodeURIComponent(
           customer.phone
         )}`,
         {
@@ -273,7 +274,7 @@ const handleDeleteTransaction = async (id: string) => {
   const downloadLedger = async (customer: { name: string; phone: string }) => {
     try {
       const res = await axios.get(
-        `https://hb-backend-black.vercel.app/api/ledger/download/${encodeURIComponent(
+        `https://tahatradersbackend.vercel.app/api/ledger/download/${encodeURIComponent(
           customer.phone
         )}`,
         {
@@ -317,7 +318,7 @@ const handleDeleteTransaction = async (id: string) => {
       };
 
       const res = await axios.put(
-        `https://hb-backend-black.vercel.app/api/transactions/${id}`,
+        `https://tahatradersbackend.vercel.app/api/transactions/${id}`,
         payload,
         { headers: { Authorization: `Bearer ${token}` } }
       );
@@ -368,6 +369,7 @@ const handleDeleteTransaction = async (id: string) => {
       formData.append('name', productForm.name);
       formData.append('category', productForm.category || 'general');
       formData.append('price', productForm.price);
+      formData.append('costPrice', productForm.costPrice);
       formData.append('stock', productForm.stock);
       formData.append('sku', productForm.sku);
 
@@ -376,7 +378,7 @@ const handleDeleteTransaction = async (id: string) => {
         formData.append("image", productForm.image); // backend expects "file"
       }
 
-      const res = await axios.post('https://hb-backend-black.vercel.app/api/products', formData, {
+      const res = await axios.post('http://localhost:5000/api/products', formData, {
         headers: {
           'Content-Type': 'multipart/form-data',
           Authorization: `Bearer ${localStorage.getItem('token')}`,
@@ -385,7 +387,7 @@ const handleDeleteTransaction = async (id: string) => {
 
       setProducts(prev => [...prev, res.data]);
       setProductDialogOpen(false);
-      setProductForm({ name: "", category: "", price: "", stock: "", image: "", sku: "" });
+      setProductForm({ name: "", category: "", price: "", stock: "", image: "", sku: "", costPrice: "" });
       toast.success("Product added successfully!");
     } catch (err: any) {
       console.error(err);
@@ -401,6 +403,7 @@ const handleDeleteTransaction = async (id: string) => {
       formData.append("name", editingProduct.name);
       formData.append("category", editingProduct.category);
       formData.append("price", editingProduct.price.toString());
+      formData.append("costPrice", editingProduct.costPrice.toString());
       formData.append("stock", editingProduct.stock.toString());
       formData.append("sku", editingProduct.sku);
 
@@ -409,7 +412,7 @@ const handleDeleteTransaction = async (id: string) => {
       }
 
       const res = await axios.put(
-        `https://hb-backend-black.vercel.app/api/products/${editingProduct._id}`,
+        `http://localhost:5000/api/products/${editingProduct._id}`,
         formData,
         {
           headers: {
@@ -426,7 +429,7 @@ const handleDeleteTransaction = async (id: string) => {
 
       toast.success("Product updated successfully!");
       setEditingProduct(null);
-      setProductForm({ name: "", category: "", price: "", stock: "", image: "", sku: "" });
+      setProductForm({ name: "", category: "", price: "", stock: "", image: "", sku: "", costPrice: "" });
       setProductDialogOpen(false);
     } catch (err: any) {
       console.error(err);
@@ -438,7 +441,7 @@ const handleDeleteTransaction = async (id: string) => {
   const handleUpdateStock = async (productId: string, newStock: number) => {
     try {
       const res = await axios.put(
-        `https://hb-backend-black.vercel.app/api/products/${productId}`,
+        `https://tahatradersbackend.vercel.app/api/products/${productId}`,
         { stock: newStock },
         { headers: { Authorization: `Bearer ${localStorage.getItem("token")}` } }
       );
@@ -564,7 +567,7 @@ const handleDeleteTransaction = async (id: string) => {
 
 
               {transactions.length === 0 ? (
-                <p className="text-center text-muted-foreground py-8">No orders yet</p>
+                <p className="text-center text-muted-foreground py-8">No Sales yet</p>
               ) : (
                 <Table>
                   <TableHeader>
@@ -614,15 +617,15 @@ const handleDeleteTransaction = async (id: string) => {
                             Add Credit
                           </Button>
                         </TableCell>
- <TableCell>
-          <Button
-            variant="destructive"
-            size="sm"
-            onClick={() => handleDeleteTransaction(t._id)}
-          >
-            Delete
-          </Button>
-        </TableCell>
+                        <TableCell>
+                          <Button
+                            variant="destructive"
+                            size="sm"
+                            onClick={() => handleDeleteTransaction(t._id)}
+                          >
+                            Delete
+                          </Button>
+                        </TableCell>
 
                       </TableRow>
                     ))}
@@ -788,7 +791,14 @@ const handleDeleteTransaction = async (id: string) => {
                       </div>
 
                       <div className="grid grid-cols-2 gap-4">
-                        <div><Label>Price</Label>
+                       <div><Label>Cost Price</Label>
+                          <Input type="number" value={editingProduct ? editingProduct.costPrice : productForm.costPrice}
+                            onChange={(e) => editingProduct
+                              ? setEditingProduct(prev => ({ ...prev!, costPrice: parseFloat(e.target.value) }))
+                              : setProductForm(prev => ({ ...prev, costPrice: e.target.value }))
+                            } />
+                        </div>
+                        <div><Label>Selling Price</Label>
                           <Input type="number" value={editingProduct ? editingProduct.price : productForm.price}
                             onChange={(e) => editingProduct
                               ? setEditingProduct(prev => ({ ...prev!, price: parseFloat(e.target.value) }))
@@ -836,7 +846,8 @@ const handleDeleteTransaction = async (id: string) => {
                     <TableHead>SKU</TableHead>
                     <TableHead>Product</TableHead>
                     <TableHead>Category</TableHead>
-                    <TableHead>Price</TableHead>
+                    <TableHead>Cost Price</TableHead>
+                    <TableHead>Selling Price</TableHead>
                     <TableHead className="text-right">Stock</TableHead>
                     <TableHead>Action</TableHead>
                   </TableRow>
@@ -850,6 +861,7 @@ const handleDeleteTransaction = async (id: string) => {
                         {product.name}
                       </TableCell>
                       <TableCell className="capitalize">{product.category}</TableCell>
+                      <TableCell>Rs {product.costPrice}</TableCell>
                       <TableCell>Rs {product.price.toFixed()}</TableCell>
                       <TableCell className="text-right">
                         <Input
@@ -879,7 +891,7 @@ const handleDeleteTransaction = async (id: string) => {
                           variant="destructive"
                           onClick={async () => {
                             try {
-                              await axios.delete(`https://hb-backend-black.vercel.app/api/products/${product._id}`, {
+                              await axios.delete(`https://tahatradersbackend.vercel.app/api/products/${product._id}`, {
                                 headers: {
                                   Authorization: `Bearer ${localStorage.getItem('token')}`,
                                 },

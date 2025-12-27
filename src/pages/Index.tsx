@@ -81,7 +81,7 @@ const Index = () => {
     const fetchProducts = async () => {
       try {
         const token = localStorage.getItem('token');
-        const res = await axios.get('https://hb-backend-black.vercel.app/api/products', {
+        const res = await axios.get('https://tahatradersbackend.vercel.app/api/products', {
           headers: { Authorization: `Bearer ${token}` }
         });
         setProducts(res.data);
@@ -120,7 +120,7 @@ const Index = () => {
         formData.append("image", productForm.image); // backend expects "file"
       }
 
-      const res = await axios.post('https://hb-backend-black.vercel.app/api/products', formData, {
+      const res = await axios.post('https://tahatradersbackend.vercel.app/api/products', formData, {
         headers: {
           'Content-Type': 'multipart/form-data',
           Authorization: `Bearer ${localStorage.getItem('token')}`,
@@ -153,7 +153,7 @@ const Index = () => {
       }
 
       const res = await axios.put(
-        `https://hb-backend-black.vercel.app/api/products/${editingProduct._id}`,
+        `https://tahatradersbackend.vercel.app/api/products/${editingProduct._id}`,
         formData,
         {
           headers: {
@@ -282,17 +282,14 @@ const Index = () => {
       try {
         const token = localStorage.getItem('token');
         const res = await axios.get(
-          'https://hb-backend-black.vercel.app/api/customers',
+          'https://tahatradersbackend.vercel.app/api/customers',
           { headers: { Authorization: `Bearer ${token}` } }
         );
 
         setCustomers(res.data);
 
-        // ✅ Auto-select "Walk In" customer
-        const walkInCustomer = res.data.find(
-          (c) => c.name.toLowerCase() === 'walk in'
-        );
-
+        // Auto-select "Walk In" if exists
+        const walkInCustomer = res.data.find(c => c.name.toLowerCase() === 'walk in');
         if (walkInCustomer) {
           setSelectedCustomerId(walkInCustomer._id);
           setCustomerSearch(`${walkInCustomer.name} (${walkInCustomer.phone})`);
@@ -302,9 +299,9 @@ const Index = () => {
         toast.error('Failed to fetch customers');
       }
     };
-
     fetchCustomers();
   }, []);
+
 
 
   // Checkout
@@ -340,7 +337,7 @@ const Index = () => {
         }
       };
 
-      const res = await axios.post('https://hb-backend-black.vercel.app/api/transactions', transactionPayload, {
+      const res = await axios.post('https://tahatradersbackend.vercel.app/api/transactions', transactionPayload, {
         headers: { Authorization: `Bearer ${token}` }
       });
 

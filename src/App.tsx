@@ -16,6 +16,7 @@ import StoreInfo from "./pages/StoreInfo";
 import Expenses from "./pages/Expenses";
 import ExpensesNew from "./pages/ExpensesNew";
 import ReturnSale from "./pages/ReturnSale";
+import FinancialReports from "./pages/FinancialAnalytics";
 
 const queryClient = new QueryClient();
 
@@ -58,7 +59,7 @@ const App = () => (
               path="/sales"
               element={
                 <PrivateRoute>
-                  <Sales />
+                  <FinancialReports />
                 </PrivateRoute>
               }
             />

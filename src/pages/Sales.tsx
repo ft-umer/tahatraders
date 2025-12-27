@@ -61,7 +61,7 @@ const Sales = () => {
     const fetchTransactions = async () => {
       try {
         const token = localStorage.getItem('token');
-        const res = await axios.get('https://hb-backend-black.vercel.app/api/transactions', {
+        const res = await axios.get('https://tahatradersbackend.vercel.app/api/transactions', {
           headers: { Authorization: `Bearer ${token}` },
         });
 
@@ -222,8 +222,50 @@ const Sales = () => {
     return data;
   }, [filteredTransactions, filter, dateRange]);
 
+  /* -------------------- Profit & Loss -------------------- */
+
+  // Expenses from Expenses component
+  const [expenses, setExpenses] = useState<any[]>([]);
+
+  useEffect(() => {
+    const fetchExpenses = async () => {
+      try {
+        const token = localStorage.getItem('token');
+        const res = await axios.get(
+          'https://tahatradersbackend.vercel.app/api/expenses',
+          { headers: { Authorization: `Bearer ${token}` } }
+        );
+        const list: any[] = Array.isArray(res.data)
+          ? res.data
+          : Array.isArray(res.data.expenses)
+            ? res.data.expenses
+            : Array.isArray(res.data.data)
+              ? res.data.data
+              : [];
+        setExpenses(list);
+      } catch (err) {
+        console.error(err);
+        toast.error('Failed to fetch expenses');
+      }
+    };
+    fetchExpenses();
+  }, []);
+
+  const totalExpenses = useMemo(() => {
+    return expenses.reduce((sum, e) => sum + e.amount, 0);
+  }, [expenses]);
 
 
+
+
+  const totalCOGS = useMemo(() => {
+    return filteredTransactions.reduce((sum, t) => {
+      return (
+        sum +
+        t.items.reduce((s, i) => s + (i.product?.costPrice ?? 0) * (i.quantity ?? 0), 0)
+      );
+    }, 0);
+  }, [filteredTransactions]);
 
 
   const stats = useMemo(() => {
@@ -237,7 +279,7 @@ const Sales = () => {
     return { totalSales, totalOrders, totalItems, avgOrderValue };
   }, [filteredTransactions]);
 
-
+  const totalRevenue = stats.totalSales; // already computed
 
   const salesByPayment = useMemo(() => {
     const map = new Map<string, number>();
@@ -368,7 +410,14 @@ const Sales = () => {
     toast.success('PDF ready for printing');
   }, [filteredTransactions, stats, topProducts]);
 
+const grossProfit = totalRevenue - totalCOGS;
 
+// If grossProfit - totalExpenses < 0, it's a loss
+const netProfit = Math.max(0, grossProfit - totalExpenses);
+const netLoss = Math.min(0, grossProfit - totalExpenses);
+
+  
+  
 
   return (
     <div className="min-h-screen bg-background p-6">
@@ -393,6 +442,43 @@ const Sales = () => {
             </Button>
           </div>
         </div>
+        
+        <Card>
+  <CardHeader>
+    <CardTitle>COGS</CardTitle>
+  </CardHeader>
+  <CardContent className="text-2xl font-bold text-orange-500">
+    Rs {totalCOGS.toFixed(0)}
+  </CardContent>
+</Card>
+
+<Card>
+  <CardHeader>
+    <CardTitle>Gross Profit</CardTitle>
+  </CardHeader>
+  <CardContent className="text-2xl font-bold text-green-600">
+    Rs {grossProfit.toFixed(0)}
+  </CardContent>
+</Card>
+
+<Card>
+  <CardHeader>
+    <CardTitle>Expenses</CardTitle>
+  </CardHeader>
+  <CardContent className="text-2xl font-bold text-red-500">
+    Rs {totalExpenses.toFixed(0)}
+  </CardContent>
+</Card>
+
+<Card>
+  <CardHeader>
+    <CardTitle>Net Profit / Loss</CardTitle>
+  </CardHeader>
+  <CardContent className={`text-2xl font-bold ${netLoss < 0 ? 'text-red-600' : 'text-blue-600'}`}>
+    {netLoss < 0 ? `Loss Rs ${Math.abs(netLoss).toFixed(0)}` : `Profit Rs ${netProfit.toFixed(0)}`}
+  </CardContent>
+</Card>
+
 
         {/* Stats Cards */}
         <div className="flex items-center justify-between">
