@@ -1,18 +1,21 @@
 export interface Product {
-  id: string;
+  _id: string;
   name: string;
   costPrice: number;
   price: number;
   category: string;
   image?: string;
   sku: string;
+  unit?:string;
   stock: number;
 }
 
 export interface CartItem {
   product: Product;
   quantity: number;
+  customTotal?: number; // 👈 NEW (editable total)
 }
+
 
 export interface Category {
   id: string;
@@ -20,7 +23,7 @@ export interface Category {
   icon: string;
 }
 
-export type PaymentMethod = 'cash' | 'online' | 'credit';
+export type PaymentMethod = 'cash' | 'online' | 'credit' | 'split';
 
 export interface OrderTaker {
   id: string;

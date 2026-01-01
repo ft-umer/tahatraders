@@ -27,22 +27,26 @@ const LoginPage = () => {
   const [logoUrl, setLogoUrl] = useState<string | null>(null);
 
   // Fetch store info including logo
-  const fetchStore = async () => {
-    try {
-      const token = localStorage.getItem("token");
-      const res = await axios.get("https://tahatradersbackend.vercel.app/api/store", {
+const fetchStore = async () => {
+  const token = localStorage.getItem("token");
+  if (!token) return; // 🔴 THIS LINE FIXES FREEZE
+
+  try {
+    const res = await axios.get(
+      "https://tahatradersbackend.vercel.app/api/store",
+      {
         headers: { Authorization: `Bearer ${token}` },
-      });
-      if (res.data?.logo) setLogoUrl(res.data.logo);
-    } catch (err) {
-      console.error("Failed to fetch store logo", err);
-    }
-  };
+      }
+    );
+    if (res.data?.logo) setLogoUrl(res.data.logo);
+  } catch (err) {
+    console.error("Failed to fetch store logo", err);
+  }
+};
+
 
   useEffect(() => {
     fetchStore();
-    const interval = setInterval(fetchStore, 30000); // refresh every 30s
-    return () => clearInterval(interval);
   }, []);
 
   useEffect(() => {

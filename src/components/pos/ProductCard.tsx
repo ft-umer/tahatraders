@@ -47,7 +47,7 @@ export function ProductCard({ product, onAddToCart }: ProductCardProps) {
       <div className="p-1 flex flex-col items-center text-center">
       <p className='font-bold text-gray-800'>{product.sku}</p>
         <p className="font-semibold text-sm text-gray-800 truncate w-full">{product.name}</p>
-        <p className="text-gray-500 text-sm">Rs {product.price.toFixed()}</p>
+        <p className="text-gray-500 text-sm">Rs {product.price.toFixed(2)}</p>
       </div>
     </div>
   );

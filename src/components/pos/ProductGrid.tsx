@@ -1,14 +1,21 @@
-import { Customer, Product } from '@/types/pos';
-import { ProductCard } from './ProductCard';
-import { Search } from 'lucide-react';
-import { Input } from '@/components/ui/input';
-import { useMemo, useState } from 'react';
+import { Customer, Product } from "@/types/pos";
+import { ProductCard } from "./ProductCard";
+import { Search } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { useEffect, useMemo, useState } from "react";
 
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
-import { Label } from '@/components/ui/label';
-import { Plus } from 'lucide-react';
-import { Button } from '../ui/button';
-import { BarcodeScanner } from './BarcodeScanner';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import { Label } from "@/components/ui/label";
+import { Plus } from "lucide-react";
+import { Button } from "../ui/button";
+import { BarcodeScanner } from "./BarcodeScanner";
+import axios from "axios";
 
 interface ProductGridProps {
   products: Product[];
@@ -36,6 +43,7 @@ interface ProductGridProps {
   handleAddProduct: () => void;
   handleSaveProduct: () => void;
   handleImageUpload: (e: any) => void;
+  saving: boolean;
 }
 
 export function ProductGrid({
@@ -55,20 +63,53 @@ export function ProductGrid({
   setOpenAddCustomerDialog,
   showCustomerDropdown,
   setShowCustomerDropdown,
-  productDialogOpen, setProductDialogOpen,
-  productForm, setProductForm,
-  editingProduct, setEditingProduct,
-  handleAddProduct, handleSaveProduct,
+  productDialogOpen,
+  setProductDialogOpen,
+  productForm,
+  setProductForm,
+  editingProduct,
+  setEditingProduct,
+  handleAddProduct,
+  handleSaveProduct,
   handleImageUpload,
-  handleBarcodeScan
-
+  handleBarcodeScan,
+  saving,
 }: ProductGridProps) {
+  const [categories, setCategories] = useState([]);
+  const [units, setUnits] = useState([]);
+  const [loadingMeta, setLoadingMeta] = useState(true);
 
+  useEffect(() => {
+    const fetchMeta = async () => {
+      try {
+        const token = localStorage.getItem("token");
+
+        const [catRes, unitRes] = await Promise.all([
+          axios.get("https://tahatradersbackend.vercel.app/api/categories", {
+            headers: { Authorization: `Bearer ${token}` },
+          }),
+          axios.get("https://tahatradersbackend.vercel.app/api/units", {
+            headers: { Authorization: `Bearer ${token}` },
+          }),
+        ]);
+
+        setCategories(catRes.data);
+        setUnits(unitRes.data);
+      } catch (err) {
+        console.error("Failed to load categories/units");
+      } finally {
+        setLoadingMeta(false);
+      }
+    };
+
+    fetchMeta();
+  }, []);
 
   const filteredCustomerList = useMemo(() => {
-    return customers.filter(c =>
-      c.name.toLowerCase().includes(customerSearch.toLowerCase()) ||
-      c.phone.includes(customerSearch)
+    return customers.filter(
+      (c) =>
+        c.name.toLowerCase().includes(customerSearch.toLowerCase()) ||
+        c.phone.includes(customerSearch)
     );
   }, [customerSearch, customers]);
 
@@ -78,8 +119,12 @@ export function ProductGrid({
       <header className="p-4 border-b border-border">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-4 gap-2">
           <div>
-            <h2 className="text-xl font-semibold text-foreground">{categoryName}</h2>
-            <p className="text-sm text-muted-foreground">{products.length} items</p>
+            <h2 className="text-xl font-semibold text-foreground">
+              {categoryName}
+            </h2>
+            <p className="text-sm text-muted-foreground">
+              {products.length} items
+            </p>
           </div>
 
           <div className="relative w-64">
@@ -88,33 +133,38 @@ export function ProductGrid({
               <div className="relative w-52">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
                 <input
-  className="pl-10 w-full border rounded-tl-md rounded-bl-md bg-secondary px-2 py-1"
-  placeholder="Search customers..."
-  value={customerSearch}
-  onFocus={() => {
-    setShowCustomerDropdown(true);
-  }}
-  onChange={(e) => {
-    setCustomerSearch(e.target.value);
-    // Only reset selection if the typed value does not match Walk In
-    const walkInCustomer = customers.find(c => c.name.toLowerCase() === 'walk in');
-    if (!walkInCustomer || e.target.value.toLowerCase() !== `${walkInCustomer.name} (${walkInCustomer.phone})`.toLowerCase()) {
-      setSelectedCustomerId("");
-    }
-    setShowCustomerDropdown(true);
-  }}
-  onBlur={() => {
-    setTimeout(() => setShowCustomerDropdown(false), 150);
-  }}
-/>
+                  className="pl-10 w-full border rounded-tl-md rounded-bl-md bg-secondary px-2 py-1"
+                  placeholder="Search customers..."
+                  value={customerSearch}
+                  onFocus={() => {
+                    setShowCustomerDropdown(true);
+                  }}
+                  onChange={(e) => {
+                    setCustomerSearch(e.target.value);
+                    // Only reset selection if the typed value does not match Walk In
+                    const walkInCustomer = customers.find(
+                      (c) => c.name.toLowerCase() === "walk in"
+                    );
+                    if (
+                      !walkInCustomer ||
+                      e.target.value.toLowerCase() !==
+                        `${walkInCustomer.name} (${walkInCustomer.phone})`.toLowerCase()
+                    ) {
+                      setSelectedCustomerId("");
+                    }
+                    setShowCustomerDropdown(true);
+                  }}
+                  onBlur={() => {
+                    setTimeout(() => setShowCustomerDropdown(false), 150);
+                  }}
+                />
 
                 {showCustomerDropdown &&
                   customerSearch.trim().length > 0 &&
                   !selectedCustomerId &&
                   filteredCustomerList.length > 0 && (
-
                     <div className="absolute top-full left-0 w-full bg-white border z-50 max-h-48 overflow-auto">
-                      {filteredCustomerList.map(c => (
+                      {filteredCustomerList.map((c) => (
                         <div
                           key={c._id}
                           className="px-2 py-1 cursor-pointer hover:bg-gray-200"
@@ -124,7 +174,6 @@ export function ProductGrid({
                             setCustomerSearch(`${c.name} (${c.phone})`);
                             setShowCustomerDropdown(false);
                           }}
-
                         >
                           {c.name} ({c.phone})
                         </div>
@@ -156,9 +205,7 @@ export function ProductGrid({
                 onChange={(e) => onSearchChange(e.target.value)}
                 className="pl-10 bg-secondary rounded-tl-md rounded-bl-md border-border h-9 w-full"
               />
-
             </div>
-
 
             {/* P+ Input to open Add Product Dialog */}
             <input
@@ -166,15 +213,18 @@ export function ProductGrid({
               placeholder="P+"
               className="w-12 h-9 text-center border rounded-tr-md rounded-br-md bg-primary placeholder:text-primary-foreground cursor-pointer"
               onFocus={() => {
-                setProductDialogOpen(true);       // Open the product dialog
-                setEditingProduct(null);          // Reset editing state
-                setProductForm({                  // Reset form
+                setProductDialogOpen(true); // Open the product dialog
+                setEditingProduct(null); // Reset editing state
+                setProductForm({
+                  // Reset form
                   name: "",
                   category: "",
                   price: "",
+                  costPrice: "",
+                  unit: "",
                   stock: "",
                   image: "",
-                  sku: ""
+                  sku: "",
                 });
               }}
               readOnly
@@ -182,92 +232,229 @@ export function ProductGrid({
 
             <BarcodeScanner onScan={handleBarcodeScan} />
           </div>
-
         </div>
         <div className="ml-2">
           <Dialog open={productDialogOpen} onOpenChange={setProductDialogOpen}>
-
             <DialogContent>
               <DialogHeader>
-                <DialogTitle>{editingProduct ? "Edit Product" : "Add Product"}</DialogTitle>
+                <DialogTitle>
+                  {editingProduct ? "Edit Product" : "Add Product"}
+                </DialogTitle>
               </DialogHeader>
               <div className="space-y-4 pt-4">
                 <div>
                   <Label>SKU</Label>
                   <Input
-                    value={editingProduct ? editingProduct.sku : productForm.sku}
-                    onChange={(e) => editingProduct
-                      ? setEditingProduct(prev => ({ ...prev!, sku: e.target.value }))
-                      : setProductForm(prev => ({ ...prev, sku: e.target.value }))}
+                    value={
+                      editingProduct ? editingProduct.sku : productForm.sku
+                    }
+                    onChange={(e) =>
+                      editingProduct
+                        ? setEditingProduct((prev) => ({
+                            ...prev!,
+                            sku: e.target.value,
+                          }))
+                        : setProductForm((prev) => ({
+                            ...prev,
+                            sku: e.target.value,
+                          }))
+                    }
                   />
                 </div>
                 <div>
                   <Label>Product Name</Label>
                   <Input
-                    value={editingProduct ? editingProduct.name : productForm.name}
-                    onChange={(e) => editingProduct
-                      ? setEditingProduct(prev => ({ ...prev!, name: e.target.value }))
-                      : setProductForm(prev => ({ ...prev, name: e.target.value }))}
+                    value={
+                      editingProduct ? editingProduct.name : productForm.name
+                    }
+                    onChange={(e) =>
+                      editingProduct
+                        ? setEditingProduct((prev) => ({
+                            ...prev!,
+                            name: e.target.value,
+                          }))
+                        : setProductForm((prev) => ({
+                            ...prev,
+                            name: e.target.value,
+                          }))
+                    }
                   />
                 </div>
                 <div>
                   <Label>Category</Label>
                   <select
-                    className="w-full bg-background text-foreground border border-border rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary"
-                    value={editingProduct ? editingProduct.category : productForm.category}
-                    onChange={(e) => editingProduct
-                      ? setEditingProduct(prev => ({ ...prev!, category: e.target.value }))
-                      : setProductForm(prev => ({ ...prev, category: e.target.value }))}
+                    className="w-full bg-background text-foreground border border-border rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary disabled:opacity-50"
+                    value={
+                      editingProduct
+                        ? editingProduct.category
+                        : productForm.category
+                    }
+                    onChange={(e) =>
+                      editingProduct
+                        ? setEditingProduct((prev) => ({
+                            ...prev!,
+                            category: e.target.value,
+                          }))
+                        : setProductForm((prev) => ({
+                            ...prev,
+                            category: e.target.value,
+                          }))
+                    }
+                    disabled={loadingMeta}
                   >
-                    <option value="">Select Category</option>
-                    <option value="Single Shirt">Single Shirt</option>
-                    <option value="Two Piece">Two Piece</option>
-                    <option value="Three Piece">Three Piece</option>
+                    <option value="">
+                      {loadingMeta
+                        ? "Loading categories..."
+                        : "Select Category"}
+                    </option>
+
+                    {categories.map((cat) => (
+                      <option key={cat._id} value={cat._id}>
+                        {cat.name}
+                      </option>
+                    ))}
                   </select>
                 </div>
+
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <Label>Price</Label>
+                    <Label>Cost Price</Label>
                     <Input
                       type="number"
-                      value={editingProduct ? editingProduct.price : productForm.price}
-                      onChange={(e) => editingProduct
-                        ? setEditingProduct(prev => ({ ...prev!, price: parseFloat(e.target.value) }))
-                        : setProductForm(prev => ({ ...prev, price: e.target.value }))}
+                      value={
+                        editingProduct
+                          ? editingProduct.costPrice
+                          : productForm.costPrice
+                      }
+                      onChange={(e) =>
+                        editingProduct
+                          ? setEditingProduct((prev) => ({
+                              ...prev!,
+                              costPrice: parseFloat(e.target.value),
+                            }))
+                          : setProductForm((prev) => ({
+                              ...prev,
+                              costPrice: e.target.value,
+                            }))
+                      }
+                    />
+                  </div>
+                  <div>
+                    <Label>Selling Price</Label>
+                    <Input
+                      type="number"
+                      value={
+                        editingProduct
+                          ? editingProduct.price
+                          : productForm.price
+                      }
+                      onChange={(e) =>
+                        editingProduct
+                          ? setEditingProduct((prev) => ({
+                              ...prev!,
+                              price: parseFloat(e.target.value),
+                            }))
+                          : setProductForm((prev) => ({
+                              ...prev,
+                              price: e.target.value,
+                            }))
+                      }
                     />
                   </div>
                   <div>
                     <Label>Stock</Label>
                     <Input
                       type="number"
-                      value={editingProduct ? editingProduct.stock : productForm.stock}
-                      onChange={(e) => editingProduct
-                        ? setEditingProduct(prev => ({ ...prev!, stock: parseInt(e.target.value) }))
-                        : setProductForm(prev => ({ ...prev, stock: e.target.value }))}
+                      value={
+                        editingProduct
+                          ? editingProduct.stock
+                          : productForm.stock
+                      }
+                      onChange={(e) =>
+                        editingProduct
+                          ? setEditingProduct((prev) => ({
+                              ...prev!,
+                              stock: parseInt(e.target.value),
+                            }))
+                          : setProductForm((prev) => ({
+                              ...prev,
+                              stock: e.target.value,
+                            }))
+                      }
                     />
+                  </div>
+
+                  <div>
+                    <Label>Unit</Label>
+                    <select
+                      className="w-full bg-background text-foreground border border-border rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary disabled:opacity-50"
+                      value={
+                        editingProduct ? editingProduct.unit : productForm.unit
+                      }
+                      onChange={(e) =>
+                        editingProduct
+                          ? setEditingProduct((prev) => ({
+                              ...prev!,
+                              unit: e.target.value,
+                            }))
+                          : setProductForm((prev) => ({
+                              ...prev,
+                              unit: e.target.value,
+                            }))
+                      }
+                      disabled={loadingMeta}
+                    >
+                      <option value="">
+                        {loadingMeta ? "Loading units..." : "Select Unit"}
+                      </option>
+
+                      {units.map((unit) => (
+                        <option key={unit._id} value={unit._id}>
+                          {unit.name}
+                        </option>
+                      ))}
+                    </select>
                   </div>
                 </div>
                 <div>
                   <Label>Product Image</Label>
-                  <Input type="file" accept="image/*" onChange={handleImageUpload} />
+                  <Input
+                    type="file"
+                    accept="image/*"
+                    onChange={handleImageUpload}
+                  />
                   {editingProduct?.image && (
-                    <img src={editingProduct.image} className="w-32 h-32 object-cover rounded-md mt-2" />
+                    <img
+                      src={editingProduct.image}
+                      className="w-32 h-32 object-cover rounded-md mt-2"
+                    />
                   )}
                   {productForm.image && (
-                    <img src={productForm.image} className="w-32 h-32 object-cover rounded-md mt-2" />
+                    <img
+                      src={productForm.image}
+                      className="w-32 h-32 object-cover rounded-md mt-2"
+                    />
                   )}
                 </div>
                 <Button
                   className="w-full"
-                  onClick={editingProduct ? handleSaveProduct : handleAddProduct}
+                  disabled={saving}
+                  onClick={
+                    editingProduct ? handleSaveProduct : handleAddProduct
+                  }
                 >
-                  {editingProduct ? "Save Changes" : "Add Product"}
+                  {saving
+                    ? editingProduct
+                      ? "Saving..."
+                      : "Adding..."
+                    : editingProduct
+                    ? "Save Changes"
+                    : "Add Product"}
                 </Button>
               </div>
             </DialogContent>
           </Dialog>
         </div>
-
       </header>
 
       {/* Product Grid */}

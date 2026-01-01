@@ -17,15 +17,37 @@ import Expenses from "./pages/Expenses";
 import ExpensesNew from "./pages/ExpensesNew";
 import ReturnSale from "./pages/ReturnSale";
 import FinancialReports from "./pages/FinancialAnalytics";
+import Categories from "./pages/Categories";
+import Units from "./pages/Units";
+import PinGate from "./components/PinGate";
+import { PinProvider } from "./contexts/pinContext";
+import Pin from "./pages/Pin";
 
 const queryClient = new QueryClient();
 
 // Protected Route Component
-const PrivateRoute = ({ children, allowedRoles }: { children: JSX.Element; allowedRoles?: string[] }) => {
+const PrivateRoute = ({
+  children,
+  allowedRoles,
+}: {
+  children: JSX.Element;
+  allowedRoles?: string[];
+}) => {
   const { user, loading } = useAuth();
 
-  if (loading) return <p className="text-center mt-10">Loading...</p>;
-  if (!user) return <Navigate to="/login" replace />;
+  if (loading) {
+    return <p className="text-center mt-10">Loading...</p>;
+  }
+
+  if (!user) {
+    return <Navigate to="/login" replace />;
+  }
+
+  // ✅ ROLE CHECK (missing before)
+  if (allowedRoles && !allowedRoles.includes(user.role)) {
+    return <Navigate to="/" replace />;
+  }
+
   return children;
 };
 
@@ -34,75 +56,94 @@ const App = () => (
     <TooltipProvider>
       <Toaster />
       <Sonner />
-      <AuthProvider>
-        <BrowserRouter>
-          <Routes>
-            <Route
-              path="/"
-              element={
-                <PrivateRoute>
-                  <Index />
-                </PrivateRoute>
-              }
-            />
-            <Route path="/login" element={<LoginPage />} />
-            <Route
-              path="/admin"
-              element={
-                <PrivateRoute allowedRoles={['superAdmin']}>
-                  <Admin />
-                </PrivateRoute>
-              }
-            />
-            <Route path="/customers" element={<PrivateRoute><Customers /></PrivateRoute>} />
-            <Route
-              path="/sales"
-              element={
-                <PrivateRoute>
-                  <FinancialReports />
-                </PrivateRoute>
-              }
-            />
-            <Route
-              path="/store"
-              element={
-                <PrivateRoute>
-                  <StoreInfo />
-                </PrivateRoute>
-              }
-            />
-            <Route
-              path="/expenses"
-              element={
-                <PrivateRoute>
-                  <Expenses />
-                </PrivateRoute>
-              }
-            />
+      <PinProvider>
+        <AuthProvider>
+          <BrowserRouter>
+            <Routes>
+              <Route
+                path="/"
+                element={
+                  <PrivateRoute>
+                    <Index />
+                  </PrivateRoute>
+                }
+              />
+              <Route path="/login" element={<LoginPage />} />
+              <Route
+                path="/admin"
+                element={
+                  <PrivateRoute allowedRoles={["superAdmin"]}>
+                    <Admin />
+                  </PrivateRoute>
+                }
+              />
+              <Route
+                path="/customers"
+                element={
+                  <PrivateRoute>
+                    <Customers />
+                  </PrivateRoute>
+                }
+              />
 
-            <Route
-              path="/expenses/new"
-              element={
-                <PrivateRoute>
-                  <ExpensesNew />
-                </PrivateRoute>
-              }
-            />
-            
-             <Route
-              path="/returns"
-              element={
-               
-                  <ReturnSale />
-           
-              }
-            />
+              <Route
+                path="/pin"
+                element={
+                  <PinGate>
+                    <Pin />
+                  </PinGate>
+                }
+              />
 
-            {/* Catch-all 404 */}
-            <Route path="*" element={<NotFound />} />
-          </Routes>
-        </BrowserRouter>
-      </AuthProvider>
+              <Route
+                path="/sales"
+                element={
+                  <PrivateRoute>
+                    <PinGate>
+                      <FinancialReports />
+                    </PinGate>
+                  </PrivateRoute>
+                }
+              />
+
+              <Route
+                path="/store"
+                element={
+                  <PrivateRoute>
+                    <StoreInfo />
+                  </PrivateRoute>
+                }
+              />
+              <Route
+                path="/expenses"
+                element={
+                  <PrivateRoute>
+                    <Expenses />
+                  </PrivateRoute>
+                }
+              />
+
+              <Route path="/categories" element={<Categories />} />
+
+              <Route path="/units" element={<Units />} />
+
+              <Route
+                path="/expenses/new"
+                element={
+                  <PrivateRoute>
+                    <ExpensesNew />
+                  </PrivateRoute>
+                }
+              />
+
+              <Route path="/returns" element={<ReturnSale />} />
+
+              {/* Catch-all 404 */}
+              <Route path="*" element={<NotFound />} />
+            </Routes>
+          </BrowserRouter>
+        </AuthProvider>
+      </PinProvider>
     </TooltipProvider>
   </QueryClientProvider>
 );

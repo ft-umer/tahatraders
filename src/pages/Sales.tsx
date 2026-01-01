@@ -328,7 +328,7 @@ const Sales = () => {
         date.toLocaleTimeString(),
         t.items.map(i => `${i.product.name} x${i.quantity}`).join('; '),
         t.paymentMethod,
-        (t.total ?? calculateTotal(t)).toFixed()
+        (t.total ?? calculateTotal(t)).toFixed(2)
       ];
     });
 
@@ -377,17 +377,17 @@ const Sales = () => {
     <body>
       <h1>Sales Report - ${new Date().toLocaleDateString()}</h1>
       <div class="stats">
-        <div class="stat"><div class="stat-label">Total Sales</div><div class="stat-value">Rs ${stats.totalSales.toFixed()}</div></div>
+        <div class="stat"><div class="stat-label">Total Sales</div><div class="stat-value">Rs ${stats.totalSales.toFixed(2)}</div></div>
         <div class="stat"><div class="stat-label">Items Sold</div><div class="stat-value">${stats.totalItems}</div></div>
         <div class="stat"><div class="stat-label">Total Orders</div><div class="stat-value">${stats.totalOrders}</div></div>
-        <div class="stat"><div class="stat-label">Avg Order Value</div><div class="stat-value">Rs ${stats.avgOrderValue.toFixed()}</div></div>
+        <div class="stat"><div class="stat-label">Avg Order Value</div><div class="stat-value">Rs ${stats.avgOrderValue.toFixed(2)}</div></div>
       </div>
 
       <div class="section">
         <h2>Top Products</h2>
         <table>
           <thead><tr><th>Product</th><th>Quantity</th><th>Revenue</th></tr></thead>
-          <tbody>${topProducts.map(p => `<tr><td>${p.name}</td><td>${p.quantity}</td><td>Rs ${p.revenue.toFixed()}</td></tr>`).join('')}</tbody>
+          <tbody>${topProducts.map(p => `<tr><td>${p.name}</td><td>${p.quantity}</td><td>Rs ${p.revenue.toFixed(2)}</td></tr>`).join('')}</tbody>
         </table>
       </div>
 
@@ -395,7 +395,7 @@ const Sales = () => {
         <h2>Transaction History</h2>
         <table>
           <thead><tr><th>Date</th><th>Payment</th><th>Total</th></tr></thead>
-          <tbody>${filteredTransactions.map(t => `<tr><td>${new Date(t.createdAt).toLocaleString()}</td><td>${t.paymentMethod}</td><td>Rs ${(t.total ?? calculateTotal(t)).toFixed()}</td></tr>`).join('')}</tbody>
+          <tbody>${filteredTransactions.map(t => `<tr><td>${new Date(t.createdAt).toLocaleString()}</td><td>${t.paymentMethod}</td><td>Rs ${(t.total ?? calculateTotal(t)).toFixed(2)}</td></tr>`).join('')}</tbody>
         </table>
       </div>
     </body>
@@ -410,25 +410,20 @@ const Sales = () => {
     toast.success('PDF ready for printing');
   }, [filteredTransactions, stats, topProducts]);
 
-const grossProfit = totalRevenue - totalCOGS;
+  const grossProfit = totalRevenue - totalCOGS;
 
-// If grossProfit - totalExpenses < 0, it's a loss
-const netProfit = Math.max(0, grossProfit - totalExpenses);
-const netLoss = Math.min(0, grossProfit - totalExpenses);
+  // If grossProfit - totalExpenses < 0, it's a loss
+  const netProfit = Math.max(0, grossProfit - totalExpenses);
+  const netLoss = Math.min(0, grossProfit - totalExpenses);
 
-  
-  
+
+
 
   return (
     <div className="min-h-screen bg-background p-6">
       <div className="max-w-7xl mx-auto space-y-6">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-4">
-            <Link to="/admin">
-              <Button variant="outline" size="icon">
-                <ArrowLeft className="w-4 h-4" />
-              </Button>
-            </Link>
             <h1 className="text-2xl font-bold">Sales Reports</h1>
           </div>
           <div className="flex gap-2">
@@ -442,42 +437,9 @@ const netLoss = Math.min(0, grossProfit - totalExpenses);
             </Button>
           </div>
         </div>
-        
-        <Card>
-  <CardHeader>
-    <CardTitle>COGS</CardTitle>
-  </CardHeader>
-  <CardContent className="text-2xl font-bold text-orange-500">
-    Rs {totalCOGS.toFixed(0)}
-  </CardContent>
-</Card>
 
-<Card>
-  <CardHeader>
-    <CardTitle>Gross Profit</CardTitle>
-  </CardHeader>
-  <CardContent className="text-2xl font-bold text-green-600">
-    Rs {grossProfit.toFixed(0)}
-  </CardContent>
-</Card>
 
-<Card>
-  <CardHeader>
-    <CardTitle>Expenses</CardTitle>
-  </CardHeader>
-  <CardContent className="text-2xl font-bold text-red-500">
-    Rs {totalExpenses.toFixed(0)}
-  </CardContent>
-</Card>
 
-<Card>
-  <CardHeader>
-    <CardTitle>Net Profit / Loss</CardTitle>
-  </CardHeader>
-  <CardContent className={`text-2xl font-bold ${netLoss < 0 ? 'text-red-600' : 'text-blue-600'}`}>
-    {netLoss < 0 ? `Loss Rs ${Math.abs(netLoss).toFixed(0)}` : `Profit Rs ${netProfit.toFixed(0)}`}
-  </CardContent>
-</Card>
 
 
         {/* Stats Cards */}
@@ -557,7 +519,7 @@ const netLoss = Math.min(0, grossProfit - totalExpenses);
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold">
-                {showStats ? `Rs ${stats.totalSales.toFixed()}` : '••••••'}
+                {showStats ? `Rs ${stats.totalSales.toFixed(2)}` : '••••••'}
               </div>
               <p className="text-xs text-muted-foreground">
                 {showStats ? `${stats.totalOrders} orders` : '••••'}
@@ -582,7 +544,7 @@ const netLoss = Math.min(0, grossProfit - totalExpenses);
               <TrendingUp className="w-4 h-4 text-primary" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{showStats ? `Rs ${stats.totalSales.toFixed()}` : '••••••'}</div>
+              <div className="text-2xl font-bold">{showStats ? `Rs ${stats.totalSales.toFixed(2)}` : '••••••'}</div>
               <p className="text-xs text-muted-foreground">all time</p>
             </CardContent>
           </Card>
@@ -592,7 +554,7 @@ const netLoss = Math.min(0, grossProfit - totalExpenses);
               <Users className="w-4 h-4 text-primary" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{showStats ? `Rs ${stats.avgOrderValue.toFixed()}` : '••••••'}</div>
+              <div className="text-2xl font-bold">{showStats ? `Rs ${stats.avgOrderValue.toFixed(2)}` : '••••••'}</div>
               <p className="text-xs text-muted-foreground">per transaction</p>
             </CardContent>
           </Card>
@@ -618,7 +580,7 @@ const netLoss = Math.min(0, grossProfit - totalExpenses);
                       border: '1px solid hsl(220, 14%, 22%)',
                       borderRadius: '8px'
                     }}
-                    formatter={(value: number) => [`Rs ${value.toFixed()}`, 'Sales']}
+                    formatter={(value: number) => [`Rs ${value.toFixed(2)}`, 'Sales']}
                   />
                   <Bar dataKey="sales" fill="hsl(174, 72%, 46%)" radius={[4, 4, 0, 0]} />
                 </BarChart>
@@ -642,7 +604,7 @@ const netLoss = Math.min(0, grossProfit - totalExpenses);
                       outerRadius={100}
                       paddingAngle={5}
                       dataKey="value"
-                      label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
+                      label={({ name, percent }) => `${name} ${(percent * 100).toFixed(2)}%`}
                     >
                       {salesByPayment.map((_, index) => (
                         <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
@@ -654,7 +616,7 @@ const netLoss = Math.min(0, grossProfit - totalExpenses);
                         border: '1px solid hsl(220, 14%, 22%)',
                         borderRadius: '8px'
                       }}
-                      formatter={(value: number) => [`Rs ${value.toFixed()}`, 'Amount']}
+                      formatter={(value: number) => [`Rs ${value.toFixed(2)}`, 'Amount']}
                     />
                   </PieChart>
                 </ResponsiveContainer>
@@ -663,6 +625,49 @@ const netLoss = Math.min(0, grossProfit - totalExpenses);
                   No data available
                 </div>
               )}
+            </CardContent>
+          </Card>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <Card>
+            <CardHeader>
+              <CardTitle>COGS</CardTitle>
+            </CardHeader>
+            <CardContent className="text-2xl font-bold text-orange-500">
+              Rs {totalCOGS.toFixed(2)}
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>Gross Profit</CardTitle>
+            </CardHeader>
+            <CardContent className="text-2xl font-bold text-green-600">
+              Rs {grossProfit.toFixed(2)}
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>Expenses</CardTitle>
+            </CardHeader>
+            <CardContent className="text-2xl font-bold text-red-500">
+              Rs {totalExpenses.toFixed(2)}
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>Net Profit / Loss</CardTitle>
+            </CardHeader>
+            <CardContent
+              className={`text-2xl font-bold ${netLoss < 0 ? "text-red-600" : "text-blue-600"
+                }`}
+            >
+              {netLoss < 0
+                ? `Loss Rs ${Math.abs(netLoss).toFixed(2)}`
+                : `Profit Rs ${netProfit.toFixed(2)}`}
             </CardContent>
           </Card>
         </div>
@@ -689,7 +694,7 @@ const netLoss = Math.min(0, grossProfit - totalExpenses);
                         <TableCell className="font-medium">{product.name}</TableCell>
                         <TableCell className="text-right">{product.quantity}</TableCell>
                         <TableCell className="text-right text-primary font-medium">
-                          Rs {product.revenue.toFixed()}
+                          Rs {product.revenue.toFixed(2)}
                         </TableCell>
                       </TableRow>
                     ))}

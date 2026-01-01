@@ -65,7 +65,7 @@ const SalesTable: React.FC<SalesTableProps> = ({
                 {product.quantity}
               </TableCell>
               <TableCell className="text-right text-primary font-medium">
-                Rs {product.revenue.toFixed()}
+                Rs {product.revenue.toFixed(2)}
               </TableCell>
             </TableRow>
           ))}

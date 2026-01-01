@@ -50,7 +50,7 @@ const ReturnSale = () => {
   const fetchTransactions = async () => {
     try {
       const token = localStorage.getItem("token");
-      const res = await axios.get("http://localhost:5000/api/transactions", {
+      const res = await axios.get("https://tahatradersbackend.vercel.app/api/transactions", {
         headers: { Authorization: `Bearer ${token}` },
       });
       setTransactions(res.data.transactions || []);
@@ -67,7 +67,7 @@ const ReturnSale = () => {
     const fetchReturns = async () => {
       try {
         const token = localStorage.getItem("token");
-        const res = await axios.get("http://localhost:5000/api/transactions/returns", {
+        const res = await axios.get("https://tahatradersbackend.vercel.app/api/transactions/returns", {
           headers: { Authorization: `Bearer ${token}` },
         });
         setReturns(res.data.returns || []);
@@ -154,7 +154,7 @@ const ReturnSale = () => {
       const token = localStorage.getItem("token");
 
       await axios.post(
-        "http://localhost:5000/api/transactions/return",
+        "https://tahatradersbackend.vercel.app/api/transactions/return",
         {
           originalTransactionId: originalTransaction._id,
           items: returnedItems,
