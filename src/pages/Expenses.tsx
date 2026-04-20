@@ -18,7 +18,10 @@ import {
   ArrowLeft,
   Download,
   FileText,
+  Loader2,
+  Pencil,
   Plus,
+  Trash2,
   Wallet as WalletIcon,
 } from "lucide-react";
 
@@ -66,6 +69,14 @@ const Expenses = ({ hideSidebar }: ExpensesProps) => {
   const [filter, setFilter] = useState<FilterType>("day");
   const [loading, setLoading] = useState(true);
   const [openAdd, setOpenAdd] = useState(false);
+  const [selectedExpense, setSelectedExpense] = useState<any | null>(null);
+  const [openEdit, setOpenEdit] = useState(false);
+  const [deleteExpense, setDeleteExpense] = useState<string | null>(null);
+
+  const [searchQuery, setSearchQuery] = useState("");
+  const [currentPage, setCurrentPage] = useState(1);
+  const itemsPerPage = 10; // adjust as needed
+
   const [customRange, setCustomRange] = useState<{
     from: Date | null;
     to: Date | null;
@@ -74,6 +85,27 @@ const Expenses = ({ hideSidebar }: ExpensesProps) => {
     to: null,
   });
 
+  const refreshExpenses = async () => {
+    try {
+      setLoading(true);
+      const token = localStorage.getItem("token");
+      const res = await axios.get(
+        "https://tahatradersbackend.vercel.app/api/expenses",
+        { headers: { Authorization: `Bearer ${token}` } },
+      );
+
+      const list = Array.isArray(res.data)
+        ? res.data
+        : (res.data.expenses ?? res.data.data ?? []);
+
+      setExpenses(list);
+    } catch {
+      toast.error("Failed to refresh expenses");
+    } finally {
+      setLoading(false);
+    }
+  };
+
   /* -------------------- Fetch Expenses -------------------- */
   useEffect(() => {
     const fetchExpenses = async () => {
@@ -81,15 +113,15 @@ const Expenses = ({ hideSidebar }: ExpensesProps) => {
         const token = localStorage.getItem("token");
         const res = await axios.get(
           `https://tahatradersbackend.vercel.app/api/expenses`,
-          { headers: { Authorization: `Bearer ${token}` } }
+          { headers: { Authorization: `Bearer ${token}` } },
         );
         const list = Array.isArray(res.data)
           ? res.data
           : Array.isArray(res.data.expenses)
-          ? res.data.expenses
-          : Array.isArray(res.data.data)
-          ? res.data.data
-          : [];
+            ? res.data.expenses
+            : Array.isArray(res.data.data)
+              ? res.data.data
+              : [];
 
         setExpenses(list);
       } catch {
@@ -101,10 +133,28 @@ const Expenses = ({ hideSidebar }: ExpensesProps) => {
     fetchExpenses();
   }, []);
 
+  const deleteExpenses = async (id: string) => {
+    try {
+      setDeleteExpense(id);
+      const token = localStorage.getItem("token");
+      await axios.delete(
+        `https://tahatradersbackend.vercel.app/api/expenses/${id}`,
+        { headers: { Authorization: `Bearer ${token}` } },
+      );
+
+      toast.success("Expense deleted");
+      await refreshExpenses();
+    } catch {
+      toast.error("Failed to delete expense");
+    } finally {
+      setDeleteExpense(null);
+    }
+  };
+
   /* -------------------- Date Filtering -------------------- */
-  const now = new Date();
 
   const filteredExpenses = useMemo(() => {
+    const now = new Date();
     return expenses.filter((e) => {
       const d = new Date(e.createdAt);
 
@@ -117,19 +167,42 @@ const Expenses = ({ hideSidebar }: ExpensesProps) => {
         return d >= start && d <= end;
       }
 
-      // Default day/week/month filtering
-      if (filter === "day") return d.toDateString() === now.toDateString();
+      // Default day/week/month filtering (YEAR SAFE)
+      if (filter === "day") {
+        const start = new Date(now);
+        start.setHours(0, 0, 0, 0);
+
+        const end = new Date(now);
+        end.setHours(23, 59, 59, 999);
+
+        return d >= start && d <= end;
+      }
+
       if (filter === "week") {
         const start = new Date(now);
-        start.setDate(now.getDate() - now.getDay());
+        start.setDate(now.getDate() - 6); // last 7 days
         start.setHours(0, 0, 0, 0);
-        return d >= start;
+
+        const end = new Date(now);
+        end.setHours(23, 59, 59, 999);
+
+        return d >= start && d <= end;
       }
-      if (filter === "month")
-        return (
-          d.getMonth() === now.getMonth() &&
-          d.getFullYear() === now.getFullYear()
+
+      if (filter === "month") {
+        const start = new Date(now.getFullYear(), now.getMonth(), 1);
+        const end = new Date(
+          now.getFullYear(),
+          now.getMonth() + 1,
+          0,
+          23,
+          59,
+          59,
+          999,
         );
+
+        return d >= start && d <= end;
+      }
 
       return true;
     });
@@ -138,12 +211,12 @@ const Expenses = ({ hideSidebar }: ExpensesProps) => {
   /* -------------------- KPIs -------------------- */
   const totalExpense = useMemo(
     () => filteredExpenses.reduce((sum, e) => sum + e.amount, 0),
-    [filteredExpenses]
+    [filteredExpenses],
   );
 
   const avgExpense = useMemo(
     () => totalExpense / (filteredExpenses.length || 1),
-    [totalExpense, filteredExpenses.length]
+    [totalExpense, filteredExpenses.length],
   );
 
   /* -------------------- Charts -------------------- */
@@ -157,25 +230,50 @@ const Expenses = ({ hideSidebar }: ExpensesProps) => {
     return Array.from(map.entries()).map(([name, value]) => ({ name, value }));
   }, [filteredExpenses]);
 
+  const topCategories = categoryData.slice().sort((a, b) => b.value - a.value); // descending by value
+
+  const maxSlices = 7;
+  const pieData =
+    topCategories.length > maxSlices
+      ? [
+          ...topCategories.slice(0, maxSlices - 1),
+          {
+            name: "Others",
+            value: topCategories
+              .slice(maxSlices - 1)
+              .reduce((sum, c) => sum + c.value, 0),
+          },
+        ]
+      : topCategories;
+
   const dailyData = useMemo(() => {
-    const map = new Map<number, number>();
+    const map = new Map<string, number>();
 
     filteredExpenses.forEach((e) => {
-      const day = new Date(e.createdAt).getDate();
-      map.set(day, (map.get(day) || 0) + e.amount);
+      const date = new Date(e.createdAt);
+      const day = date.getDate();
+      const month = date.toLocaleString("default", { month: "short" });
+      const key = `${day}-${month}-${date.getFullYear()}`; // include year for proper ordering
+
+      map.set(key, (map.get(key) || 0) + e.amount);
     });
 
-    return Array.from(map.entries()).map(([day, amount]) => ({
-      day: `Day ${day}`,
-      amount,
-    }));
+    // Convert Map to array and sort by date
+    return Array.from(map.entries())
+      .map(([key, amount]) => {
+        const [day, month, year] = key.split("-");
+        const date = new Date(`${month} ${day}, ${year}`);
+        return { day: `${day}-${month}`, amount, dateObj: date };
+      })
+      .sort((a, b) => a.dateObj.getTime() - b.dateObj.getTime()) // sort ascending
+      .map(({ day, amount }) => ({ day, amount })); // remove dateObj before returning
   }, [filteredExpenses]);
 
   // Monthly Comparison
   const monthlyData = useMemo(() => {
     const map = new Map<string, number>();
 
-    expenses.forEach((e) => {
+    filteredExpenses.forEach((e) => {
       const d = new Date(e.createdAt);
       const key = `${d.getFullYear()}-${d.getMonth() + 1}`;
       map.set(key, (map.get(key) || 0) + e.amount);
@@ -188,12 +286,31 @@ const Expenses = ({ hideSidebar }: ExpensesProps) => {
           "default",
           {
             month: "short",
-          }
+          },
         )} ${year}`,
         amount,
       };
     });
-  }, [expenses]);
+  }, [filteredExpenses]);
+
+  const hourlyData = useMemo(() => {
+    if (filter !== "day") return [];
+
+    const hoursMap = new Map<number, number>();
+    filteredExpenses.forEach((e) => {
+      const hour = new Date(e.createdAt).getHours();
+      hoursMap.set(hour, (hoursMap.get(hour) || 0) + e.amount);
+    });
+
+    const data: { hour: string; amount: number }[] = [];
+    for (let i = 0; i < 24; i++) {
+      data.push({
+        hour: `${i}:00`,
+        amount: hoursMap.get(i) || 0,
+      });
+    }
+    return data;
+  }, [filteredExpenses, filter]);
 
   const exportExpensesCSV = () => {
     if (!filteredExpenses.length) {
@@ -225,6 +342,25 @@ const Expenses = ({ hideSidebar }: ExpensesProps) => {
     URL.revokeObjectURL(url);
     toast.success("Expenses CSV exported");
   };
+
+ const searchedExpenses = useMemo(() => {
+    return filteredExpenses.filter((e) => {
+      const q = searchQuery.toLowerCase();
+      return (
+        e.title.toLowerCase().includes(q) ||
+        e.category.toLowerCase().includes(q)
+      );
+    });
+  }, [filteredExpenses, searchQuery]);
+
+
+   const paginatedExpenses = useMemo(() => {
+    const start = (currentPage - 1) * itemsPerPage;
+    return searchedExpenses.slice(start, start + itemsPerPage);
+  }, [searchedExpenses, currentPage]);
+
+  const totalPages = Math.ceil(searchedExpenses.length / itemsPerPage);
+
 
   const exportExpensesPDF = () => {
     if (!filteredExpenses.length) {
@@ -289,7 +425,7 @@ const Expenses = ({ hideSidebar }: ExpensesProps) => {
               <td>${e.category}</td>
               <td>Rs ${e.amount}</td>
             </tr>
-          `
+          `,
             )
             .join("")}
         </tbody>
@@ -348,13 +484,17 @@ const Expenses = ({ hideSidebar }: ExpensesProps) => {
         {/* Filters */}
         <div className="flex justify-between items-center gap-2">
           {/* Left: Day/Week/Month Buttons */}
-          <div className="flex gap-2">
+          <div className="flex gap-2 bg-secondary p-1 rounded-lg shadow-sm">
             {(["day", "week", "month"] as FilterType[]).map((f) => (
               <Button
                 key={f}
                 variant={filter === f ? "default" : "outline"}
                 onClick={() => setFilter(f)}
-                className="capitalize"
+                className={`capitalize px-4 py-2 text-sm font-medium transition-colors ${
+                  filter === f
+                    ? "bg-primary text-white hover:bg-primary/90"
+                    : "hover:bg-primary hover:text-white"
+                }`}
               >
                 {f}
               </Button>
@@ -362,7 +502,7 @@ const Expenses = ({ hideSidebar }: ExpensesProps) => {
           </div>
 
           {/* Right: Custom Date Range */}
-          <div className="flex gap-2 items-center bg-gray-100 p-2 rounded-lg shadow-sm">
+          <div className="flex gap-2 items-center bg-secondary/100 p-2 rounded-lg shadow-sm">
             <input
               type="date"
               value={
@@ -376,7 +516,7 @@ const Expenses = ({ hideSidebar }: ExpensesProps) => {
                   from: e.target.value ? new Date(e.target.value) : null,
                 })
               }
-              className="border rounded px-3 py-1"
+              className="border rounded px-3 py-1 bg-secondary-foreground/10"
             />
             <span className="font-semibold">to</span>
             <input
@@ -390,7 +530,7 @@ const Expenses = ({ hideSidebar }: ExpensesProps) => {
                   to: e.target.value ? new Date(e.target.value) : null,
                 })
               }
-              className="border rounded px-3 py-1"
+              className="border rounded px-3 py-1 bg-secondary-foreground/10"
             />
             <Button
               onClick={() => {
@@ -445,15 +585,16 @@ const Expenses = ({ hideSidebar }: ExpensesProps) => {
               <ResponsiveContainer width="100%" height={260}>
                 <PieChart>
                   <Pie
-                    data={categoryData}
+                    data={pieData}
                     dataKey="value"
                     nameKey="name"
                     outerRadius={90}
                   >
-                    {categoryData.map((_, i) => (
+                    {pieData.map((_, i) => (
                       <Cell key={i} fill={`hsl(${i * 60}, 70%, 50%)`} />
                     ))}
                   </Pie>
+
                   <Legend />
                 </PieChart>
               </ResponsiveContainer>
@@ -463,17 +604,42 @@ const Expenses = ({ hideSidebar }: ExpensesProps) => {
           <Card>
             <CardHeader>
               <CardTitle>
-                {filter === "month"
-                  ? "Daily Expenses (Selected Month)"
-                  : "Monthly Expense Comparison"}
+                {filter === "day"
+                  ? "Hourly Expenses"
+                  : filter === "week"
+                    ? "Weekly Expenses"
+                    : "Monthly Expenses"}
               </CardTitle>
             </CardHeader>
             <CardContent>
               <ResponsiveContainer width="100%" height={260}>
-                <BarChart data={filter === "month" ? dailyData : monthlyData}>
-                  <XAxis dataKey={filter === "month" ? "day" : "month"} />
+                <BarChart
+                  data={
+                    filter === "day"
+                      ? hourlyData
+                      : filter === "week"
+                        ? dailyData
+                        : monthlyData
+                  }
+                >
+                  <XAxis
+                    dataKey={
+                      filter === "day"
+                        ? "hour"
+                        : filter === "week"
+                          ? "day"
+                          : "month"
+                    }
+                  />
                   <YAxis />
-                  <Tooltip />
+                  <Tooltip
+                    contentStyle={{
+                      backgroundColor: "hsl(220,18%,13%)",
+                      border: "1px solid hsl(220,14%,22%)",
+                      borderRadius: "8px",
+                      color: "white",
+                    }}
+                  />
                   <Bar dataKey="amount" fill="hsl(0, 72%, 51%)" />
                 </BarChart>
               </ResponsiveContainer>
@@ -487,6 +653,44 @@ const Expenses = ({ hideSidebar }: ExpensesProps) => {
             <CardTitle>Expense List</CardTitle>
           </CardHeader>
           <CardContent>
+            <div className="flex flex-col md:flex-row md:justify-between md:items-center gap-2 mb-4">
+              <input
+                type="text"
+                placeholder="Search by title or category..."
+                value={searchQuery}
+                onChange={(e) => {
+                  setSearchQuery(e.target.value);
+                  setCurrentPage(1); // reset to first page on search
+                }}
+                className="border rounded px-3 py-2 w-full md:w-1/3 focus:outline-none focus:ring focus:ring-primary"
+              />
+
+              <div className="flex items-center gap-2">
+                <span className="text-sm text-muted-foreground">
+                  Page {currentPage} of {totalPages || 1}
+                </span>
+                <div className="flex gap-1">
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    disabled={currentPage === 1}
+                    onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                  >
+                    Prev
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    disabled={currentPage === totalPages || totalPages === 0}
+                    onClick={() =>
+                      setCurrentPage((p) => Math.min(totalPages, p + 1))
+                    }
+                  >
+                    Next
+                  </Button>
+                </div>
+              </div>
+            </div>
             {loading ? (
               <p className="py-6 text-center text-muted-foreground">
                 Loading expenses...
@@ -499,10 +703,11 @@ const Expenses = ({ hideSidebar }: ExpensesProps) => {
                     <TableHead>Title</TableHead>
                     <TableHead>Category</TableHead>
                     <TableHead className="text-right">Amount</TableHead>
+                    <TableHead>Action</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {filteredExpenses.map((e) => (
+                  {paginatedExpenses.map((e) => (
                     <TableRow key={e._id}>
                       <TableCell>
                         {new Date(e.createdAt).toLocaleDateString()}
@@ -511,6 +716,30 @@ const Expenses = ({ hideSidebar }: ExpensesProps) => {
                       <TableCell>{e.category}</TableCell>
                       <TableCell className="text-right font-medium text-red-500">
                         Rs {e.amount}
+                      </TableCell>
+                      <TableCell>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => {
+                            setSelectedExpense(e);
+                            setOpenEdit(true);
+                          }}
+                        >
+                          <Pencil className="h-4 w-4" />
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="destructive"
+                          className="ml-1"
+                          onClick={() => deleteExpenses(e._id)}
+                        >
+                          {deleteExpense ? (
+                            <Loader2 className="h-4 w-4" />
+                          ) : (
+                            <Trash2 className="h-4 w-4" />
+                          )}
+                        </Button>
                       </TableCell>
                     </TableRow>
                   ))}
@@ -524,7 +753,6 @@ const Expenses = ({ hideSidebar }: ExpensesProps) => {
           </CardContent>
         </Card>
       </div>
-      {/* Add Expense Modal */}
       <Dialog open={openAdd} onOpenChange={setOpenAdd}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
@@ -535,26 +763,28 @@ const Expenses = ({ hideSidebar }: ExpensesProps) => {
             onClose={() => setOpenAdd(false)}
             onSuccess={async () => {
               setOpenAdd(false);
-              setLoading(true);
+              await refreshExpenses();
+            }}
+          />
+        </DialogContent>
+      </Dialog>
 
-              try {
-                const token = localStorage.getItem("token");
-                const res = await axios.get(
-                  "https://tahatradersbackend.vercel.app/api/expenses",
-                  { headers: { Authorization: `Bearer ${token}` } }
-                );
+      <Dialog open={openEdit} onOpenChange={setOpenEdit}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Edit Expense</DialogTitle>
+          </DialogHeader>
 
-                const list = Array.isArray(res.data)
-                  ? res.data
-                  : res.data.expenses ?? res.data.data ?? [];
-
-                setExpenses(list);
-                toast.success("Expenses refreshed");
-              } catch {
-                toast.error("Failed to refresh expenses");
-              } finally {
-                setLoading(false);
-              }
+          <ExpensesNew
+            expense={selectedExpense} // ✅ full object
+            onClose={() => {
+              setOpenEdit(false);
+              setSelectedExpense(null);
+            }}
+            onSuccess={async () => {
+              setOpenEdit(false);
+              setSelectedExpense(null);
+              await refreshExpenses();
             }}
           />
         </DialogContent>

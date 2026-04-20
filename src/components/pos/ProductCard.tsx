@@ -12,12 +12,16 @@ export function ProductCard({ product, onAddToCart }: ProductCardProps) {
 
   return (
     <div
-      className={`cursor-pointer w-full flex flex-col bg-white rounded-xl shadow-md overflow-hidden 
-                  hover:shadow-lg transition-shadow group ${isOutOfStock ? 'opacity-50' : ''}`}
+      className={`cursor-pointer w-full flex flex-col rounded-xl overflow-hidden 
+                  shadow-md hover:shadow-lg transition-shadow group
+                  bg-background text-foreground
+                  dark:bg-background-dark dark:text-foreground-dark
+                  ${isOutOfStock ? 'opacity-50' : ''}`}
       onClick={() => !isOutOfStock && onAddToCart(product)}
     >
       {/* Product Image */}
-      <div className="relative w-full h-20 bg-gray-100 flex items-center justify-center overflow-hidden">
+      <div className="relative w-full h-20 flex items-center justify-center overflow-hidden
+                      bg-secondary dark:bg-secondary-dark">
         {product.image ? (
           <img
             src={product.image}
@@ -25,7 +29,7 @@ export function ProductCard({ product, onAddToCart }: ProductCardProps) {
             className="w-full h-full object-cover object-top transition-transform duration-300 group-hover:scale-105"
           />
         ) : (
-          <div className="flex items-center justify-center w-full h-full text-gray-400">
+          <div className="flex items-center justify-center w-full h-full text-muted-foreground dark:text-muted-foreground-dark">
             No Image
           </div>
         )}
@@ -44,10 +48,14 @@ export function ProductCard({ product, onAddToCart }: ProductCardProps) {
       </div>
 
       {/* Product Info */}
-      <div className="p-1 flex flex-col items-center text-center">
-      <p className='font-bold text-gray-800'>{product.sku}</p>
-        <p className="font-semibold text-sm text-gray-800 truncate w-full">{product.name}</p>
-        <p className="text-gray-500 text-sm">Rs {product.price.toFixed(2)}</p>
+      <div className="p-2 flex flex-col items-center text-center">
+        <p className="font-bold text-foreground dark:text-foreground-dark">{product.sku}</p>
+        <p className="font-semibold text-sm truncate w-full text-foreground dark:text-foreground-dark">
+          {product.name}
+        </p>
+        <p className="text-muted-foreground dark:text-muted-foreground-dark text-sm">
+          Rs {product.price.toFixed(2)}
+        </p>
       </div>
     </div>
   );

@@ -22,6 +22,9 @@ import Units from "./pages/Units";
 import PinGate from "./components/PinGate";
 import { PinProvider } from "./contexts/pinContext";
 import Pin from "./pages/Pin";
+import ScrollToTop from "./components/ScrollToTop";
+import { Loader2 } from "lucide-react";
+import { StoreProvider } from "./contexts/storeContext";
 
 const queryClient = new QueryClient();
 
@@ -36,7 +39,11 @@ const PrivateRoute = ({
   const { user, loading } = useAuth();
 
   if (loading) {
-    return <p className="text-center mt-10">Loading...</p>;
+    return (
+      <div className="flex min-h-screen items-center justify-center">
+        <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+      </div>
+    );
   }
 
   if (!user) {
@@ -58,7 +65,9 @@ const App = () => (
       <Sonner />
       <PinProvider>
         <AuthProvider>
+        <StoreProvider>
           <BrowserRouter>
+            <ScrollToTop />
             <Routes>
               <Route
                 path="/"
@@ -142,6 +151,7 @@ const App = () => (
               <Route path="*" element={<NotFound />} />
             </Routes>
           </BrowserRouter>
+          </StoreProvider>
         </AuthProvider>
       </PinProvider>
     </TooltipProvider>

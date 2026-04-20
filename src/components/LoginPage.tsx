@@ -9,6 +9,7 @@ import { toast } from "sonner";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import axios from "axios";
 import { Eye, EyeOff } from "lucide-react";
+import { useStore } from "@/contexts/storeContext";
 
 const LoginPage = () => {
   const { login, loading } = useAuth();
@@ -24,30 +25,7 @@ const LoginPage = () => {
   const [showNewPassword, setShowNewPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
-  const [logoUrl, setLogoUrl] = useState<string | null>(null);
-
-  // Fetch store info including logo
-const fetchStore = async () => {
-  const token = localStorage.getItem("token");
-  if (!token) return; // 🔴 THIS LINE FIXES FREEZE
-
-  try {
-    const res = await axios.get(
-      "https://tahatradersbackend.vercel.app/api/store",
-      {
-        headers: { Authorization: `Bearer ${token}` },
-      }
-    );
-    if (res.data?.logo) setLogoUrl(res.data.logo);
-  } catch (err) {
-    console.error("Failed to fetch store logo", err);
-  }
-};
-
-
-  useEffect(() => {
-    fetchStore();
-  }, []);
+  const { store } = useStore();
 
   useEffect(() => {
     if (resetToken) setMode("reset");
@@ -96,9 +74,9 @@ const fetchStore = async () => {
     <div className="min-h-screen flex items-center justify-center bg-background">
       <div className="w-full max-w-md bg-card p-8 rounded-lg shadow-md">
         {/* Logo */}
-        {logoUrl && (
+        {store?.logo && (
           <div className="flex justify-center mb-6">
-            <img src={logoUrl} alt="Store Logo" className="h-16 object-contain" />
+            <img src={store.logo} alt="Store Logo" className="h-16 object-contain" />
           </div>
         )}
 
@@ -126,7 +104,7 @@ const fetchStore = async () => {
                   className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
                   onClick={() => setShowPassword(!showPassword)}
                 >
-                  {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                  {showPassword ? <Eye size={18} /> : <EyeOff size={18} />}
                 </button>
               </div>
             </div>

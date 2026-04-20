@@ -13,6 +13,7 @@ import { toast } from "sonner";
 import { useCallback, useEffect, useState } from "react";
 import axios from "axios";
 import { useAuth } from "@/contexts/authContext";
+import { useStore } from "@/contexts/storeContext";
 
 interface CheckoutDialogProps {
   open: boolean;
@@ -58,41 +59,15 @@ export function CheckoutDialog({
   function generateInvoiceNo() {
     return `INV-${Date.now().toString().slice(-6)}`;
   }
-
-  const [storeName, setStoreName] = useState("");
-  const [storeSubName, setStoreSubName] = useState("");
-  const [billInfo, setBillInfo] = useState("");
-  const [storeLogo, setStoreLogo] = useState<string | null>(null);
-  const [storePhone, setStorePhone] = useState("");
   const [cash, setCash] = useState(0);
   const [online, setOnline] = useState(0);
   const [credit, setCredit] = useState(0);
   const [paymentLoaded, setPaymentLoaded] = useState(false);
+  const [transactionTotal, setTransactionTotal] = useState(0);
 
-  useEffect(() => {
-    const fetchStoreInfo = async () => {
-      try {
-        const res = await axios.get(
-          "https://tahatradersbackend.vercel.app/api/store",
-          {
-            headers: {
-              Authorization: `Bearer ${localStorage.getItem("token")}`,
-            },
-          }
-        );
-        if (res.data) {
-          setStoreName(res.data.name || "");
-          setStorePhone(res.data.phone || "");
-          setStoreSubName(res.data.subName || "");
-          setBillInfo(res.data.billInfo || "");
-          setStoreLogo(res.data.logo || null);
-        }
-      } catch (err) {
-        console.error(err);
-      }
-    };
-    fetchStoreInfo();
-  }, []);
+  const { store } = useStore();
+
+ 
 
   useEffect(() => {
     if (!transactionId) return;
@@ -108,19 +83,16 @@ export function CheckoutDialog({
           },
         }
       )
-      
+
       .then((res) => {
         setCash(res.data.cash || 0);
         setOnline(res.data.online || 0);
         setCredit(res.data.credit || 0);
+        setTransactionTotal(res.data.total || 0);
         setPaymentLoaded(true);
       })
       .catch(() => setPaymentLoaded(true));
   }, [transactionId]);
-  
-  
-  
-  
 
   // --------------------- Print Receipt ---------------------
   const openBillInNewTab = useCallback(() => {
@@ -137,7 +109,7 @@ export function CheckoutDialog({
       .map(
         (i) =>
           `${i.quantity} x ${i.product.name} = Rs ${(
-            i.total ?? i.product.price * i.quantity
+            i.customTotal ?? i.product.price * i.quantity
           ).toFixed(2)}`
       )
       .join("\\n");
@@ -161,9 +133,8 @@ ${online > 0 ? `Online: Rs ${online}\n` : ""}
 ${credit > 0 ? `Credit: Rs ${credit}\n` : ""}
 `
         : "";
-        
-        console.log("PAYMENT DATA", { cash, online, credit });
 
+    console.log("PAYMENT DATA", { cash, online, credit });
 
     const html = `
 <!DOCTYPE html>
@@ -199,15 +170,15 @@ ${credit > 0 ? `Credit: Rs ${credit}\n` : ""}
 
 
 
-${storeLogo ? `<img src="${storeLogo}" style="width:80px" />` : ""}
-<div><b>${storeName}</b></div>
-<div>${storeSubName}</div>
-<div>${storePhone}</div>
+${store?.logo ? `<img src="${store?.logo}" style="width:80px" />` : ""}
+<div><b>${store?.name}</b></div>
+<div>${store?.subName}</div>
+<div>${store?.phone}</div>
 
 <div class="separator"></div>
 
 <div>${now.toLocaleDateString()} ${now.toLocaleTimeString()}</div>
-<div>HB-${transactionId.slice(-4)}</div>
+<div>TT-${transactionId.slice(-4)}</div>
 
 <div class="separator"></div>
 
@@ -216,7 +187,9 @@ ${items
     (i) => `
     <div style="display:flex;justify-content:space-between">
       <span>${i.quantity}x ${i.product.name}</span>
-      <span>Rs ${(i.total ?? i.product.price * i.quantity).toFixed(2)}</span>
+      <span>Rs ${(i.customTotal ?? i.product.price * i.quantity).toFixed(
+        2
+      )}</span>
     </div>
   `
   )
@@ -227,7 +200,7 @@ ${items
 
 <div style="display:flex;justify-content:space-between;font-weight:bold">
   <span>Total</span>
-  <span>Rs ${amount}</span>
+  <span>Rs ${transactionTotal}</span>
 </div>
 
 <div>Payment: ${paymentMethodLabels[paymentMethod]}</div>
@@ -237,9 +210,9 @@ ${splitHtml}
 
 <div class="footer">
   ${
-    billInfo
+    store?.billInfo
       ? `<ul style="list-style-type: disc; padding-left: 20px; text-align: left; margin: 2px 0; font-weight: bold;">
-         ${billInfo
+         ${store?.billInfo
            .split("\n")
            .map((line) => `<li>${line}</li>`)
            .join("")}
@@ -271,12 +244,12 @@ function sendWhatsApp() {
     .replace(/\D/g, "")
     .replace(/^0/, "92");
 
-  const msg = encodeURIComponent(\`${storeName}
-${storeSubName}
-${storePhone}
+  const msg = encodeURIComponent(\`${store?.name}
+${store?.subName}
+${store?.phone}
 
 ------------------------
-Bill: HB-${transactionId.slice(-4)}
+Bill: TT-${transactionId.slice(-4)}
 Date: ${now.toLocaleDateString()} ${now.toLocaleTimeString()}
 Customer: ${customerName}
 
@@ -285,7 +258,7 @@ ITEMS
 ${itemsText}
 
 ------------------------
-Total: Rs ${amount}
+Total: Rs ${transactionTotal}
 Payment: ${paymentMethodLabels[paymentMethod]}
 ${splitText}
 ------------------------
@@ -311,10 +284,10 @@ Thank you for shopping!
     items,
     amount,
     transactionId,
-    storeName,
-    storeSubName,
-    storePhone,
-    storeLogo,
+    store.name,
+    store.subName,
+    store.phone,
+    store.logo,
     cash,
     online,
     credit,
@@ -350,7 +323,9 @@ Thank you for shopping!
                 </span>
                 <span className="text-foreground">
                   Rs{" "}
-                  {(item.total ?? item.product.price * item.quantity).toFixed(2)}
+                  {(
+                    item.customTotal ?? item.product.price * item.quantity
+                  ).toFixed(2)}
                 </span>
               </div>
             ))}
@@ -361,7 +336,9 @@ Thank you for shopping!
           <div className="space-y-2">
             <div className="flex justify-between text-lg font-bold">
               <span>{mode === "return" ? "Refund Amount" : "Total"}</span>
-              <span className="text-primary">Rs {amount.toFixed(2)}</span>
+              <span className="text-primary">
+                Rs {transactionTotal.toFixed(2)}
+              </span>
             </div>
 
             {mode !== "return" && (

@@ -17,11 +17,17 @@ import {
   Lock,
 } from "lucide-react";
 import ThemeToggle from "@/components/ThemeToggles";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import {
+  Link,
+  useLocation,
+  useNavigate,
+  useSearchParams,
+} from "react-router-dom";
 import axios from "axios";
 import Sales from "@/pages/Sales";
 import { useAuth } from "@/contexts/authContext";
 import ReturnSale from "@/pages/ReturnSale";
+import { useStore } from "@/contexts/storeContext";
 
 interface CategorySidebarProps {
   selectedCategory: string;
@@ -41,56 +47,39 @@ const iconMap: Record<string, React.ReactNode> = {
   ReturnSale: <ShoppingCart className="w-5 h-5" />,
   Units: <GitGraph className="w-5 h-5" />,
   Categories: <LayoutGrid className="w-5 h-5" />,
-  Pin: <Lock className="w-5 h-5" />
+  Pin: <Lock className="w-5 h-5" />,
 };
 
 export function CategorySidebar({ onSelectCategory }: CategorySidebarProps) {
-  const [storeName, setStoreName] = useState("");
-  const [storeSubName, setStoreSubName] = useState("");
-  const [storeLogo, setStoreLogo] = useState<string | null>(null);
+  const { store, loading } = useStore();
   const { logout } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
+  const [searchParams] = useSearchParams();
+  const tab = searchParams.get("tab");
 
   const selectedCategory = (() => {
-    if (location.pathname === "/") return "dashboard";
+    // ✅ Home page with tabs
+    if (location.pathname === "/" && tab === "customers") return "customers";
+    if (location.pathname === "/admin" && tab === "trialBalance")
+      return "trialBalance";
+    if (location.pathname === "/admin" && tab === "sales") return "sales";
+    if (location.pathname === "/admin" && tab === "products") return "products";
+
+    // ✅ Pure dashboard (Add Sale)
+    if (location.pathname === "/" && !tab) return "dashboard";
+
     if (location.pathname === "/returns") return "return";
     if (location.pathname === "/sales") return "salesPage";
     if (location.pathname === "/units") return "units";
     if (location.pathname === "/categories") return "categories";
 
-    if (location.pathname.includes("customers")) return "customers";
-    if (location.pathname.includes("trialBalance")) return "trialBalance";
-    if (location.pathname.includes("products")) return "products";
-    if (location.pathname.includes("inventory")) return "inventory";
+    if (location.pathname === "/admin" && tab === "inventory") return "inventory";
     if (location.pathname.includes("expenses")) return "expenses";
-    if (location.pathname.includes("pin")) return "Pin";
+    if (location.pathname.includes("pin")) return "pin";
+
     return "";
   })();
-
-  useEffect(() => {
-    const fetchStoreInfo = async () => {
-      try {
-        const res = await axios.get(
-          "https://tahatradersbackend.vercel.app/api/store",
-          {
-            headers: {
-              Authorization: `Bearer ${localStorage.getItem("token")}`,
-            },
-          }
-        );
-        if (res.data) {
-          setStoreName(res.data.name || "");
-          setStoreSubName(res.data.subName || "");
-          setStoreLogo(res.data.logo || null);
-        }
-      } catch (err) {
-        console.error(err);
-      }
-    };
-    fetchStoreInfo();
-  }, []);
-  
 
   return (
     <aside className="bg-sidebar max-h-screen h-full flex flex-col border-r">
@@ -99,24 +88,24 @@ export function CategorySidebar({ onSelectCategory }: CategorySidebarProps) {
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 flex items-center justify-center overflow-hidden">
             <Link to={"/"}>
-            {storeLogo ? (
-              <img
-                src={storeLogo}
-                alt="Store Logo"
-                className="w-full h-full object-contain"
-              />
-            ) : (
-              <StoreIcon className="w-6 h-6 text-primary-foreground" />
-            )}
+              {store?.logo ? (
+                <img
+                  src={store.logo}
+                  alt="Store Logo"
+                  className="w-full h-full object-contain"
+                />
+              ) : (
+                <StoreIcon className="w-6 h-6 text-primary-foreground" />
+              )}
             </Link>
           </div>
           <div>
-           <Link to={"/"}>
-            <h1 className="font-semibold text-sidebar-foreground">
-              {storeName}
-            </h1>
-            <p className="text-xs text-muted-foreground">{storeSubName}</p>
-           </Link>
+            <Link to={"/"}>
+              <h1 className="font-semibold text-sidebar-foreground">
+                {store?.name}
+              </h1>
+              <p className="text-xs text-muted-foreground">{store?.subName}</p>
+            </Link>
           </div>
         </div>
       </div>
@@ -168,69 +157,6 @@ export function CategorySidebar({ onSelectCategory }: CategorySidebarProps) {
           </Button>
         </Link>
 
-        {/* Another Sales Link */}
-        <Link to="/sales">
-          <Button
-            variant="category"
-            className={`w-full ${
-              selectedCategory === "salesPage"
-                ? "bg-primary text-primary-foreground"
-                : ""
-            }`}
-            onClick={() => onSelectCategory("salesPage")}
-          >
-            {iconMap["Sales"]}
-            <span className="ml-2">Sales Analytics</span>
-          </Button>
-        </Link>
-
-          <Link to="/expenses">
-            <Button
-              variant="category"
-              className={`w-full ${
-                selectedCategory === "expenses"
-                  ? "bg-primary text-primary-foreground"
-                  : ""
-              }`}
-              onClick={() => onSelectCategory("expenses")}
-            >
-              {iconMap["Expenses"]}
-              <span className="ml-2">Expenses</span>
-            </Button>
-          </Link>
-
-        <Link to="/units">
-          <Button
-            variant="category"
-            className={`w-full ${
-              selectedCategory === "units"
-                ? "bg-primary text-primary-foreground"
-                : ""
-            }`}
-            onClick={() => onSelectCategory("units")}
-          >
-            {iconMap["Units"]}
-            <span className="ml-2">Units</span>
-          </Button>
-        </Link>
-
-         <Link to="/categories">
-          <Button
-            variant="category"
-            className={`w-full ${
-              selectedCategory === "categories"
-                ? "bg-primary text-primary-foreground"
-                : ""
-            }`}
-            onClick={() => onSelectCategory("categories")}
-          >
-            {iconMap["Categories"]}
-            <span className="ml-2">Categories</span>
-          </Button>
-        </Link>
-        
-        
-
         <Link to="/?tab=customers">
           <Button
             variant="category"
@@ -259,6 +185,37 @@ export function CategorySidebar({ onSelectCategory }: CategorySidebarProps) {
           >
             {iconMap["TrialBalance"]}
             <span className="ml-2">Trial Balance</span>
+          </Button>
+        </Link>
+
+        <Link to="/expenses">
+          <Button
+            variant="category"
+            className={`w-full ${
+              selectedCategory === "expenses"
+                ? "bg-primary text-primary-foreground"
+                : ""
+            }`}
+            onClick={() => onSelectCategory("expenses")}
+          >
+            {iconMap["Expenses"]}
+            <span className="ml-2">Expenses</span>
+          </Button>
+        </Link>
+
+        {/* Another Sales Link */}
+        <Link to="/sales">
+          <Button
+            variant="category"
+            className={`w-full ${
+              selectedCategory === "salesPage"
+                ? "bg-primary text-primary-foreground"
+                : ""
+            }`}
+            onClick={() => onSelectCategory("salesPage")}
+          >
+            {iconMap["Sales"]}
+            <span className="ml-2">Sales Analytics</span>
           </Button>
         </Link>
 
@@ -293,6 +250,36 @@ export function CategorySidebar({ onSelectCategory }: CategorySidebarProps) {
           </Button>
         </Link>
 
+        <Link to="/categories">
+          <Button
+            variant="category"
+            className={`w-full ${
+              selectedCategory === "categories"
+                ? "bg-primary text-primary-foreground"
+                : ""
+            }`}
+            onClick={() => onSelectCategory("categories")}
+          >
+            {iconMap["Categories"]}
+            <span className="ml-2">Categories</span>
+          </Button>
+        </Link>
+
+        <Link to="/units">
+          <Button
+            variant="category"
+            className={`w-full ${
+              selectedCategory === "units"
+                ? "bg-primary text-primary-foreground"
+                : ""
+            }`}
+            onClick={() => onSelectCategory("units")}
+          >
+            {iconMap["Units"]}
+            <span className="ml-2">Units</span>
+          </Button>
+        </Link>
+
         <Link to="/admin?tab=inventory">
           <Button
             variant="category"
@@ -307,8 +294,8 @@ export function CategorySidebar({ onSelectCategory }: CategorySidebarProps) {
             <span className="ml-2">Inventory</span>
           </Button>
         </Link>
-        
-          <Link to="/pin">
+
+        <Link to="/pin">
           <Button
             variant="category"
             className={`w-full ${

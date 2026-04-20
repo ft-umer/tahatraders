@@ -44,6 +44,7 @@ interface ProductGridProps {
   handleSaveProduct: () => void;
   handleImageUpload: (e: any) => void;
   saving: boolean;
+  loadingProducts?: boolean;
 }
 
 export function ProductGrid({
@@ -52,7 +53,7 @@ export function ProductGrid({
   onSearchChange,
   onAddToCart,
   categoryName,
-
+  loadingProducts,
   // ✅ New props for customers
   customers,
   customerSearch,
@@ -105,13 +106,28 @@ export function ProductGrid({
     fetchMeta();
   }, []);
 
+ // Auto-select Walk-In once when customers load
+  useEffect(() => {
+    if (customers.length && !selectedCustomerId) {
+      const walkIn = customers.find((c) => c.role === "walkIn");
+      if (walkIn) {
+        setSelectedCustomerId(walkIn._id);
+        setCustomerSearch(`${walkIn.name} (${walkIn.phone})`);
+      }
+    }
+  }, [customers, selectedCustomerId, setSelectedCustomerId, setCustomerSearch]);
+
   const filteredCustomerList = useMemo(() => {
-    return customers.filter(
-      (c) =>
-        c.name.toLowerCase().includes(customerSearch.toLowerCase()) ||
-        c.phone.includes(customerSearch)
-    );
+    return customers
+      .filter((c) => c.role === "customer") // hide walk-in
+      .filter(
+        (c) =>
+          c.name.toLowerCase().includes(customerSearch.toLowerCase()) ||
+          c.phone.includes(customerSearch),
+      );
   }, [customerSearch, customers]);
+  
+  
 
   return (
     <main className="flex flex-col h-full bg-background">
@@ -235,7 +251,7 @@ export function ProductGrid({
         </div>
         <div className="ml-2">
           <Dialog open={productDialogOpen} onOpenChange={setProductDialogOpen}>
-            <DialogContent>
+            <DialogContent  className="max-h-[90vh] overflow-y-scroll">
               <DialogHeader>
                 <DialogTitle>
                   {editingProduct ? "Edit Product" : "Add Product"}
@@ -374,7 +390,7 @@ export function ProductGrid({
                         editingProduct
                           ? setEditingProduct((prev) => ({
                               ...prev!,
-                              stock: parseInt(e.target.value),
+                              stock: parseFloat(e.target.value),
                             }))
                           : setProductForm((prev) => ({
                               ...prev,
@@ -417,24 +433,28 @@ export function ProductGrid({
                   </div>
                 </div>
                 <div>
-                  <Label>Product Image</Label>
+                  <Label>Product Image (max 5 mb)</Label>
                   <Input
-                    type="file"
-                    accept="image/*"
-                    onChange={handleImageUpload}
-                  />
-                  {editingProduct?.image && (
-                    <img
-                      src={editingProduct.image}
-                      className="w-32 h-32 object-cover rounded-md mt-2"
-                    />
-                  )}
-                  {productForm.image && (
-                    <img
-                      src={productForm.image}
-                      className="w-32 h-32 object-cover rounded-md mt-2"
-                    />
-                  )}
+                            type="file"
+                            accept="image/*"
+                            onChange={handleImageUpload}
+                          />
+
+                          {/* Existing image (edit mode) */}
+                          {editingProduct?.image && !productForm.image && (
+                            <img
+                              src={editingProduct.image}
+                              className="w-32 h-32 object-cover rounded-md mt-2"
+                            />
+                          )}
+
+                          {/* New selected image */}
+                          {productForm.image && (
+                            <img
+                              src={URL.createObjectURL(productForm.image)}
+                              className="w-32 h-32 object-cover rounded-md mt-2"
+                            />
+                          )}
                 </div>
                 <Button
                   className="w-full"
@@ -459,22 +479,49 @@ export function ProductGrid({
 
       {/* Product Grid */}
       <div className="flex-1 overflow-auto p-4">
-        {products.length > 0 ? (
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4">
-            {products.map((product) => (
-              <ProductCard
-                key={product._id}
-                product={product}
-                onAddToCart={onAddToCart}
-              />
-            ))}
-          </div>
-        ) : (
-          <div className="flex flex-col items-center justify-center h-64 text-muted-foreground">
-            <Search className="w-12 h-12 mb-4 opacity-50" />
-            <p>No products found</p>
-          </div>
-        )}
+        <div className="flex-1 overflow-auto p-4">
+          {loadingProducts ? (
+            <div className="flex items-center justify-center h-64">
+              <div className="flex flex-col items-center gap-3 text-muted-foreground">
+                <svg
+                  className="animate-spin h-8 w-8"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                >
+                  <circle
+                    className="opacity-25"
+                    cx="12"
+                    cy="12"
+                    r="10"
+                    stroke="currentColor"
+                    strokeWidth="4"
+                  />
+                  <path
+                    className="opacity-75"
+                    fill="currentColor"
+                    d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"
+                  />
+                </svg>
+                <p>Loading products...</p>
+              </div>
+            </div>
+          ) : products.length > 0 ? (
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4">
+              {products.map((product) => (
+                <ProductCard
+                  key={product._id}
+                  product={product}
+                  onAddToCart={onAddToCart}
+                />
+              ))}
+            </div>
+          ) : (
+            <div className="flex flex-col items-center justify-center h-64 text-muted-foreground">
+              <Search className="w-12 h-12 mb-4 opacity-50" />
+              <p>No products found</p>
+            </div>
+          )}
+        </div>
       </div>
     </main>
   );

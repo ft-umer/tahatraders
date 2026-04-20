@@ -66,44 +66,47 @@ const Index = () => {
   const [selectedCustomerId, setSelectedCustomerId] = useState<string>("");
   const [customerSearch, setCustomerSearch] = useState("");
   const [saving, setSaving] = useState(false);
+  const [loading, setLoading] = useState(false);
 
-  useEffect(() => {
-    const match = customers.find(
-      (c) =>
-        `${c.name} (${c.phone})`.toLowerCase() === customerSearch.toLowerCase()
-    );
-
-    if (!match) {
-      // if input empty OR input does not match any customer, clear selection
-      setSelectedCustomerId("");
+useEffect(() => {
+  if (customers.length && !selectedCustomerId) {
+    const walkIn = customers.find((c) => c.role === "walkIn");
+    if (walkIn) {
+      setSelectedCustomerId(walkIn._id);
+      setCustomerSearch(`${walkIn.name} (${walkIn.phone})`);
     }
-  }, [customerSearch, customers]);
+  }
+}, [customers, selectedCustomerId]);
 
-  const filteredCustomerList = useMemo(() => {
-    return customers.filter(
-      (c) =>
-        c.name.toLowerCase().includes(customerSearch.toLowerCase()) ||
-        c.phone.includes(customerSearch)
-    );
-  }, [customerSearch, customers]);
 
-  const selectedCustomer = customers.find((c) => c._id === selectedCustomerId);
+useEffect(() => {
+  if (customers.length === 0) return;
+
+  // Only restore Walk-In if input is empty
+  if (customerSearch.trim() === "" || !selectedCustomerId) {
+    const walkIn = customers.find((c) => c.role === "walkIn");
+    
+  }
+}, [customers, customerSearch, selectedCustomerId]);
 
   // Fetch products from backend
   useEffect(() => {
     const fetchProducts = async () => {
       try {
+        setLoading(true);
         const token = localStorage.getItem("token");
         const res = await axios.get(
           "https://tahatradersbackend.vercel.app/api/products",
           {
             headers: { Authorization: `Bearer ${token}` },
-          }
+          },
         );
         setProducts(res.data);
       } catch (err) {
         console.error(err);
         toast.error("Failed to fetch products");
+      } finally {
+        setLoading(false);
       }
     };
     fetchProducts();
@@ -146,7 +149,7 @@ const Index = () => {
             "Content-Type": "multipart/form-data",
             Authorization: `Bearer ${localStorage.getItem("token")}`,
           },
-        }
+        },
       );
 
       setProducts((prev) => [...prev, res.data]);
@@ -196,12 +199,12 @@ const Index = () => {
             "Content-Type": "multipart/form-data",
             Authorization: `Bearer ${localStorage.getItem("token")}`,
           },
-        }
+        },
       );
 
       // Update local state with returned product
       setProducts((prev) =>
-        prev.map((p) => (p._id === editingProduct._id ? res.data : p))
+        prev.map((p) => (p._id === editingProduct._id ? res.data : p)),
       );
 
       toast.success("Product updated successfully!");
@@ -257,7 +260,7 @@ const Index = () => {
           return prev.map((item) =>
             item.product._id === product._id
               ? { ...item, quantity: item.quantity + 1 }
-              : item
+              : item,
           );
         }
         return [...prev, { product, quantity: 1 }];
@@ -265,7 +268,7 @@ const Index = () => {
 
       toast.success(`Added ${product.name}`, { duration: 1000 });
     },
-    [selectedCustomerId]
+    [selectedCustomerId],
   ); // ✅ Make sure dependency includes selectedCustomerId
 
   // Barcode scanner handler
@@ -273,7 +276,7 @@ const Index = () => {
     (barcode: string) => {
       const product = products.find(
         (p) =>
-          p.sku?.toLowerCase() === barcode.toLowerCase() || p.id === barcode
+          p.sku?.toLowerCase() === barcode.toLowerCase() || p.id === barcode,
       );
 
       if (product) {
@@ -282,7 +285,7 @@ const Index = () => {
         toast.error(`Product not found: ${barcode}`);
       }
     },
-    [products, addToCart]
+    [products, addToCart],
   );
 
   // USB barcode scanner listener
@@ -321,14 +324,14 @@ const Index = () => {
     }
     setCartItems((prev) =>
       prev.map((item) =>
-        item.product._id === productId ? { ...item, quantity } : item
-      )
+        item.product._id === productId ? { ...item, quantity } : item,
+      ),
     );
   };
 
   const removeItem = (productId: string) => {
     setCartItems((prev) =>
-      prev.filter((item) => item.product._id !== productId)
+      prev.filter((item) => item.product._id !== productId),
     );
     toast.info("Item removed", { duration: 1000 });
   };
@@ -341,29 +344,38 @@ const Index = () => {
   const handleUpdateTotal = (productId: string, total: number) => {
     setCartItems((prev) =>
       prev.map((item) =>
-        item.product._id === productId ? { ...item, customTotal: total } : item
-      )
+        item.product._id === productId ? { ...item, customTotal: total } : item,
+      ),
     );
   };
+
+  const [walkInCustomer, setWalkInCustomer] = useState<Customer | null>(null);
 
   useEffect(() => {
     const fetchCustomers = async () => {
       try {
         const token = localStorage.getItem("token");
-        const res = await axios.get(
-          "https://tahatradersbackend.vercel.app/api/customers",
-          { headers: { Authorization: `Bearer ${token}` } }
-        );
-
+        const res = await axios.get("https://tahatradersbackend.vercel.app/api/customers", {
+          headers: { Authorization: `Bearer ${token}` },
+        });
         setCustomers(res.data);
 
-        // Auto-select "Walk In" if exists
-        const walkInCustomer = res.data.find(
-          (c) => c.name.toLowerCase() === "walk in"
+        // fetch Walk-In
+        const walkInRes = await axios.get(
+          "https://tahatradersbackend.vercel.app/api/customers/walkin",
+          { headers: { Authorization: `Bearer ${token}` } },
         );
-        if (walkInCustomer) {
-          setSelectedCustomerId(walkInCustomer._id);
-          setCustomerSearch(`${walkInCustomer.name} (${walkInCustomer.phone})`);
+
+        if (walkInRes.data) {
+          setWalkInCustomer(walkInRes.data);
+
+          // Only set default if nothing selected
+          if (!selectedCustomerId) {
+            setSelectedCustomerId(walkInRes.data._id);
+            setCustomerSearch(
+              `${walkInRes.data.name} (${walkInRes.data.phone})`,
+            );
+          }
         }
       } catch (err) {
         console.error(err);
@@ -372,6 +384,9 @@ const Index = () => {
     };
     fetchCustomers();
   }, []);
+
+  const selectedCustomer =
+    customers.find((c) => c._id === selectedCustomerId) || walkInCustomer;
 
   // Checkout
   const handleCheckout = async (payment: {
@@ -385,8 +400,9 @@ const Index = () => {
       return;
     }
 
-    const customer = customers.find((c) => c._id === selectedCustomerId);
+    const customer =  customers.find((c) => c._id === selectedCustomerId) || walkInCustomer;
     if (!customer) return toast.error("Customer not found");
+
 
     try {
       const token = localStorage.getItem("token");
@@ -394,7 +410,7 @@ const Index = () => {
       const total = cartItems.reduce(
         (sum, item) =>
           sum + (item.customTotal ?? item.product.price * item.quantity),
-        0
+        0,
       );
 
       const payload: any = {
@@ -442,7 +458,7 @@ const Index = () => {
       const res = await axios.post(
         "https://tahatradersbackend.vercel.app/api/transactions",
         payload,
-        { headers: { Authorization: `Bearer ${token}` } }
+        { headers: { Authorization: `Bearer ${token}` } },
       );
 
       setTransactionId(res.data.transaction._id);
@@ -500,6 +516,7 @@ const Index = () => {
               handleSaveProduct={handleSaveProduct}
               handleImageUpload={handleImageUpload}
               saving={saving} // ✅ ADD THIS
+              loadingProducts={loading}
             />
           )}
 
@@ -519,7 +536,7 @@ const Index = () => {
               }}
               onCustomerUpdated={(c) => {
                 setCustomers((prev) =>
-                  prev.map((x) => (x._id === c._id ? c : x))
+                  prev.map((x) => (x._id === c._id ? c : x)),
                 );
               }}
               onCustomerDeleted={(id) => {

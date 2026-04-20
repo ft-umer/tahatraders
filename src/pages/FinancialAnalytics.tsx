@@ -80,7 +80,7 @@ const FinancialReports = () => {
             <button
               onClick={() => setShowSales(true)}
               className={`px-4 py-2 rounded-lg ${
-                showSales ? "bg-primary text-white" : "bg-gray-200"
+                showSales ? "bg-primary text-white" : "bg-secondary/100"
               }`}
             >
               Sales
@@ -88,7 +88,7 @@ const FinancialReports = () => {
             <button
               onClick={() => setShowSales(false)}
               className={`px-4 py-2 rounded-lg ${
-                !showSales ? "bg-red-500 text-white" : "bg-gray-200"
+                !showSales ? "bg-red-500 text-white" : "bg-secondary/100"
               }`}
             >
               Expenses

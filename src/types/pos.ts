@@ -14,6 +14,8 @@ export interface CartItem {
   product: Product;
   quantity: number;
   customTotal?: number; // 👈 NEW (editable total)
+  total?: number; // 👈 NEW (final total after adjustments)
+  maxQuantity?: number; // 👈 NEW (for returns)
 }
 
 
@@ -33,11 +35,17 @@ export interface OrderTaker {
 }
 
 export interface Transaction {
-  id: string;
+  _id: string;
   items: CartItem[];
   total: number;
   paymentMethod: PaymentMethod;
   timestamp: Date;
+  type: "sale" | "return";
+  customer?: Customer;
+  orderTaker?: OrderTaker;
+  invoiceNo: string;
+  debit?: number;
+  credit?: number;
 }
 
 
